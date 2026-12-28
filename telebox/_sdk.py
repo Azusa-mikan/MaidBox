@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, fields
+from functools import cached_property
 from os import PathLike, fspath
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeVar
@@ -259,13 +260,18 @@ class Message(_Proxy):
     grouped_id: int | None
     via_bot_id: int | None
     command: str | None
-    args: str
+    raw_args: str
     trigger: Message | None
     client: Client
 
+    @cached_property
+    def args(self) -> list[str]:
+        """Command arguments split on whitespace, excluding the command name."""
+        return self.raw_args.split()
+
     @classmethod
     def _from_snapshot(cls, snapshot: dict, event: EventContext, *, command: str | None = None,
-                       args: str = '', trigger: Message | None = None) -> Message:
+                       raw_args: str = '', trigger: Message | None = None) -> Message:
         msg = cls()
         msg._event, msg._ref = event, snapshot['ref']
         msg.id, msg.chat_id = snapshot['id'], int(snapshot['chat_id'])
@@ -288,7 +294,7 @@ class Message(_Proxy):
         msg.media = _record(Media, snapshot.get('media'), ('id', 'size'))
         msg.photo = msg.media if msg.media and msg.media.type == 'photo' else None
         msg.document = msg.media if msg.media and msg.media.type == 'document' else None
-        msg.command, msg.args, msg.trigger, msg.client = command, args, trigger, client
+        msg.command, msg.raw_args, msg.trigger, msg.client = command, raw_args, trigger, client
         return msg
 
     def entity_text(self, entity: MessageEntity) -> str:

@@ -22,7 +22,7 @@
 
 `.maid install` 将与 `maidbox.ts` 同版的 `maidbox` 包安装到 `TeleBox/maidbox/.venv`。环境不存在时，用 `uv` 创建 Python 3.13 虚拟环境并预装 `pip`。机器没有 `uv` 时，创建环境所用的 `uv` 会临时下载，随后用环境里的 `pip` 安装包。
 
-从 0.1.x 升级后，原有插件和环境继续使用，旧的 `maidbox/runtime.pyz` 不再加载。
+从 0.2.x 或更早版本升级时，旧插件里的 `msg.args.split()` 改成 `msg.args`，直接读取参数原文则改用 `msg.raw_args`。0.1.x 的 `maidbox/runtime.pyz` 不再加载。
 
 ::: details 使用已有 Python 环境
 在启动 TeleBox 的环境里设置 `MAIDBOX_PYTHON` 为 Python 3.13+ 解释器的绝对路径（例如 `/opt/my-env/bin/python`）。安装、更新、卸载 `maidbox` 和安装插件依赖都会使用这个环境。请确保有 `uv` 或该解释器的 `pip`。
@@ -33,7 +33,7 @@
 
 ```sh
 uv venv --offline --python 3.13 maidbox/.venv
-uv pip install --no-index --python maidbox/.venv/bin/python ./maidbox-0.2.0-py3-none-any.whl
+uv pip install --no-index --python maidbox/.venv/bin/python ./maidbox-0.3.0-py3-none-any.whl
 ```
 
 将文件名换成实际下载的版本。使用自定义解释器时把 `--python` 后的路径换成 `MAIDBOX_PYTHON` 指定的路径。安装后发送 `.reload`。
@@ -54,8 +54,10 @@ from telebox import Message, command
 @command("hello")
 async def hello(msg: Message):
     """向指定的人打招呼。"""
-    await msg.edit(f"你好，{msg.args or '世界'}！")
+    await msg.edit(f"你好，{msg.raw_args or '世界'}！")
 ```
+
+发送 `.hello 小明 小红` 时，`msg.raw_args` 是 `"小明 小红"`，`msg.args` 是 `["小明", "小红"]`。
 
 目录结构：
 
@@ -77,12 +79,12 @@ TeleBox/
 ```text
 MaidBox 运行状态
 状态：运行中
-版本：0.2.0
+版本：0.3.0
 PID：12345，运行时间：12 秒
 内存占用 (RSS)：32.4 MiB
 Python：3.13.14
 解释器：/path/to/TeleBox/maidbox/.venv/bin/python
-运行时：maidbox==0.2.0
+运行时：maidbox==0.3.0
 插件目录：/path/to/TeleBox/maidbox_plugins
 加载成功：1，失败：0
 原生已注册：1，可用命令：1，消息监听器：0，定时任务：0

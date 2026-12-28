@@ -36,6 +36,18 @@ class SdkTest(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(current_event.reset, token)
         self.addCleanup(self.event.close)
 
+    def test_command_args_preserve_raw_text(self):
+        text = '  123456\t7\n  广告刷屏  '
+        msg = Message._from_snapshot(snapshot(), self.event, command='ban', raw_args=text)
+        self.assertEqual(msg.args, ['123456', '7', '广告刷屏'])
+        self.assertEqual(msg.raw_args, text)
+        self.assertIs(msg.args, msg.args)
+
+        for command, raw_args in ((None, ''), ('ban', ''), ('ban', ' \t\n')):
+            msg = Message._from_snapshot(snapshot(), self.event, command=command, raw_args=raw_args)
+            self.assertEqual(msg.args, [])
+            self.assertEqual(msg.raw_args, raw_args)
+
     async def test_utf16_entities_and_format_options(self):
         msg = Message._from_snapshot(snapshot(entities=[{'type': 'custom_emoji', 'offset': 1, 'length': 2,
                                                          'document_id': str(WIDE)}]), self.event)

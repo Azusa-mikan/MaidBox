@@ -120,7 +120,7 @@ class RuntimeTest(unittest.IsolatedAsyncioTestCase):
             from telebox import command
             @command("run")
             async def run(msg):
-                await msg.edit(msg.args)
+                await msg.edit(f"{len(msg.args)}: {msg.raw_args}")
                 return "plugin return ignored"
         ''')
         self.assertEqual((await self.start())["activeCommands"], ["run"])
@@ -130,7 +130,8 @@ class RuntimeTest(unittest.IsolatedAsyncioTestCase):
             await self.host.write_handshake(chunk)
             await asyncio.sleep(0)
         calls = {row["event"]: row for row in (await self.receive(), await self.receive())}
-        self.assertEqual(calls["e1"]["params"]["text"], "你好\n  世界")
+        self.assertEqual(calls["e1"]["params"]["text"], "2: 你好\n  世界")
+        self.assertEqual(calls["e2"]["params"]["text"], "1: two")
         await self.send({"type": "ping", "id": "p1"},
                         {"type": "event", "id": "probe", "kind": "command", "internal": True,
                          "command": "__maidbox_health"})

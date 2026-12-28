@@ -33,7 +33,7 @@ from telebox import Message, command
 @command("punyencode")
 async def punyencode(msg: Message):
     """把国际化域名转换成 ASCII。"""
-    domain = msg.args
+    domain = msg.raw_args
     if not domain:
         replied_to = await msg.get_reply_message()
         if replied_to is not None:
@@ -56,7 +56,7 @@ async def punyencode(msg: Message):
 把 MaidBox 版存为 `TeleBox/maidbox_plugins/idna.py`，发送 TeleBox 的 `.reload` 即可使用。
 
 两点直观差异：
-- 上游用 `obtain_message()` 一次取值；MaidBox 版先读 `msg.args`，为空再去 `await msg.get_reply_message()`。
+- 上游用 `obtain_message()` 一次取值；MaidBox 版先读 `msg.raw_args`，为空再去 `await msg.get_reply_message()`。
 - 上游 `f"`{encoded}`"` 会被解析成行内代码；MaidBox **默认纯文本**，想保留等宽显示要传 `f"<code>{html.escape(encoded)}</code>", parse_mode="html"`。
 
 > 上游同文件里的 `punydecode` 不在本例范围内。
@@ -66,7 +66,7 @@ async def punyencode(msg: Message):
 | PagerMaid-Pyro 写法 | MaidBox 写法 |
 | --- | --- |
 | `@listener(command="foo", description="...")` | `@command("foo")`，用函数 docstring 当命令说明 |
-| `msg.arguments` / `msg.parameter` | 读 `msg.args`（原始字符串，保留换行）；需要列表自己 `msg.args.split()` |
+| `msg.arguments` / `msg.parameter` | 参数列表用 `msg.args`，保留换行的原文用 `msg.raw_args` |
 | `msg.reply_to_message` | 判断有没有回复用 `msg.reply_to_message_id`；要正文再 `await msg.get_reply_message()` |
 | `async def cmd(client, msg):` | 处理器只收一个 `msg`；从 `telebox` 导入 `client`（或用 `msg.client`） |
 | `@listener(incoming=True, ...)` 加装饰器过滤参数 | 用 `@listen()`，在函数开头用 `if` 筛选会话、文本和发送者 |

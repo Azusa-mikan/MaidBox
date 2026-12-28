@@ -46,7 +46,8 @@ from telebox import (
 | `grouped_id` | `int \| None` | 媒体组（相册）ID |
 | `via_bot_id` | `int \| None` | 通过哪个 Inline Bot 发送 |
 | `command` | `str \| None` | 触发的命令名；非命令事件为 `None` |
-| `args` | `str` | 命令后的原始参数字符串（保留换行）；非命令或无参数时为 `""` |
+| `args` | `list[str]` | 按空白切分的参数，不含命令名。连续空白合并，不解析引号；非命令或无参数时为 `[]` |
+| `raw_args` | `str` | 命令后的参数原文，保留换行和缩进；非命令或无参数时为 `""`。带预设参数的别名以 TeleBox 展开后的文本为准 |
 | `trigger` | `Message \| None` | `sudo` 代执行时的原始触发消息；本人直接执行或非命令时为 `None` |
 | `client` | `Client` | 与模块级 `client` 是同一个对象 |
 

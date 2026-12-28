@@ -16,8 +16,7 @@ import httpx
 @command("ipinfo")
 async def ipinfo(msg: Message):
     """查询指定 IP 或本机出口 IP 的信息。"""
-    target = msg.args.strip()
-    url = f"https://ipinfo.io/{target}/json" if target else "https://ipinfo.io/json"
+    url = f"https://ipinfo.io/{msg.args[0]}/json" if msg.args else "https://ipinfo.io/json"
     await msg.edit("查询中……")
     async with httpx.AsyncClient(timeout=10) as http:
         resp = await http.get(url)
@@ -142,7 +141,9 @@ async def tick_clock():
 
 ## 解析多参数 & 捕获错误
 
-`msg.args` 保留命令后面的原始字符串（含换行），需要分词时自己 `split()`；涉及 Telegram 写操作时，注意捕获 `TelegramError`：
+发送 `.ban 123456 7 广告刷屏` 时，可以直接用 `user_id, days, reason = msg.args` 解包。若原因可能包含空格，用 `msg.raw_args.split(maxsplit=2)` 只切前两处。
+
+下面的 `.react` 只接受一个参数，并捕获 Telegram 写操作的错误：
 
 ```python
 from telebox import Message, TelegramError, command
@@ -152,13 +153,12 @@ from telebox import Message, TelegramError, command
 async def react(msg: Message):
     """给回复的消息加上指定的 emoji 回应。"""
     target = await msg.get_reply_message()
-    emoji = msg.args.strip()
-    if target is None or not emoji:
+    if target is None or len(msg.args) != 1:
         await msg.edit("用法：回复一条消息并发送 .react 👍")
         return
 
     try:
-        await target.react(emoji)
+        await target.react(msg.args[0])
     except TelegramError as error:
         if error.code == "CALL_TIMEOUT":
             await msg.edit("请求超时，回应可能已生效，请勿盲目重试")

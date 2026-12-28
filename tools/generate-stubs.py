@@ -37,6 +37,7 @@ def public_sdk():
     public = next(ast.literal_eval(node.value) for node in exports.body if isinstance(node, ast.Assign))
     header = '''from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
+from functools import cached_property
 from os import PathLike
 from typing import Literal, TypeVar
 from . import _raw as raw

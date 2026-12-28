@@ -305,7 +305,7 @@ class Runtime:
             if trigger is not None:
                 trigger = Message._from_snapshot(trigger, context)
             return Message._from_snapshot(frame["message"], context, command=frame.get("command"),
-                                          args=frame.get("args", ""), trigger=trigger)
+                                          raw_args=frame.get("args", ""), trigger=trigger)
         except (KeyError, ValueError, TypeError, AttributeError) as error:
             raise WireError("invalid message snapshot") from error
 

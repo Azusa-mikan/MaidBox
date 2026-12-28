@@ -204,7 +204,7 @@ async def freeze(msg, _):
 async def bridge_acceptance(msg: Message):
     if msg.chat.id != GROUP or not msg.out:
         return
-    action, _, arg = msg.args.partition(' ')
+    action, _, arg = msg.raw_args.partition(' ')
     if msg.trigger is not None:
         if action == 'echo':
             await msg.edit(f'{TAG} OK sudo: 代发={msg.id} 发起={msg.trigger.id} 参数={arg}')

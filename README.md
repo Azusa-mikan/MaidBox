@@ -28,7 +28,7 @@ from telebox import Message, command
 
 @command("hello")
 async def hello(msg: Message):
-    await msg.edit(f"你好，{msg.args or '世界'}！")
+    await msg.edit(f"你好，{msg.raw_args or '世界'}！")
 ```
 
 ## 文档
