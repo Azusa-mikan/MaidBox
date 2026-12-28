@@ -33,16 +33,16 @@ jobs:
             exit 1
           fi
 
-          npm run build -- --release-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME" --python python
-          plugins=$(mktemp -d)
-          printf '%s\n' 'from telebox import command' '@command("hello")' 'async def hello(msg): pass' > "$plugins/hello.py"
-          python -I dist/runtime.pyz --scan "$plugins" | python -c 'import json, sys; scan = json.load(sys.stdin); assert [item["name"] for item in scan["commands"]] == ["hello"] and not scan["failures"], scan'
+          npm run build -- --python python
+          instance=$(mktemp -d)
+          python -I tools/check-artifacts.py "$PWD" "$instance"
+          "$instance/maidbox/.venv/bin/python" -I -m unittest discover -s tests -p test_runtime.py
+      - name: Publish maidbox to PyPI
+        run: uv publish --trusted-publishing always dist/maidbox-*.whl
       - name: Publish release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/maidbox.ts dist/runtime.pyz dist/maidbox_stubs-*.whl \
+          gh release create "$GITHUB_REF_NAME" dist/maidbox.ts dist/maidbox-*.whl \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "MaidBox $GITHUB_REF_NAME" \
-            --notes '将 maidbox.ts 放入 TeleBox 的 plugins/，在 Telegram 中执行 .reload，再执行 .maid install。离线可以另下载同版 runtime.pyz。详见[快速开始](https://github.com/Azusa-mikan/MaidBox/blob/main/guide/quick-start.md)。'
-      - name: Publish stubs to PyPI
-        run: uv publish --trusted-publishing always dist/maidbox_stubs-*.whl
+            --notes '将 maidbox.ts 放入 TeleBox 的 plugins/，依次执行 .reload、.maid install、.reload。离线安装可下载同版 wheel。开发环境请卸载 maidbox-stubs，改用 maidbox。详见[快速开始](https://github.com/Azusa-mikan/MaidBox/blob/main/guide/quick-start.md)。'

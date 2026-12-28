@@ -89,7 +89,7 @@ async function waitUntil(predicate: () => boolean): Promise<void> {
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), "maidbox-host-"));
-  const files = new Files(root, { version, sha256: "", url: "" });
+  const files = new Files(root, version);
   const peers: Peer[] = [];
   const crons = new Map<string, () => void>();
   let spawned = 0;

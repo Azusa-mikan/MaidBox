@@ -1,4 +1,4 @@
-from telebox._runtime import main
+from ._runtime import main
 
 
 if __name__ == "__main__":

@@ -325,9 +325,9 @@ export class Supervisor {
       if (action === "install") return this.files.install(this.abort.signal);
       if (action === "uninstall") {
         this.paused = true;
-        if (!await this.stopAll()) throw new SetupError("卸载", "无法确认 Python 退出，未删除 runtime.pyz", false);
+        if (!await this.stopAll()) throw new SetupError("卸载", "无法确认 Python 退出，未卸载 maidbox", false);
         this.abort.signal.throwIfAborted();
-        const removed = await this.files.uninstall();
+        const removed = await this.files.uninstall(this.abort.signal);
         this.problem = undefined;
         this.reloadIssue = undefined;
         return removed ? "removed" : "missing";

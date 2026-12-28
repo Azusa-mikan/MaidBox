@@ -1,7 +1,7 @@
 import { execFile, execFileSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { lstat, mkdir, mkdtemp, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
+import { lstat, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
@@ -11,10 +11,16 @@ const run = promisify(execFile);
 const LIMIT = 64 * 1024 * 1024;
 const UV_RELEASE_BASE = "https://github.com/astral-sh/uv/releases/latest/download";
 const options = { encoding: "utf8", timeout: 10_000, maxBuffer: 2 * 1024 * 1024, killSignal: "SIGKILL" } as const;
-const versionArgs = ["-B", "-c", "import platform; print(platform.python_version())"];
-export type Release = Readonly<{ version: string; url: string; sha256: string }>;
-export type DiskStatus = "missing" | "invalid" | "matched";
-export type InstallResult = "unchanged" | "installed" | "updated" | "venv";
+const inspectArgs = ["-IB", "-c", `
+import platform
+from importlib.metadata import PackageNotFoundError, version
+try:
+    installed = version('maidbox')
+except PackageNotFoundError:
+    installed = ''
+print(platform.python_version(), installed)
+`];
+export type InstallResult = "unchanged" | "installed" | "updated";
 export class SetupError extends Error {
   constructor(readonly stage: string, message: string, readonly terminal = true) { super(message); }
 }
@@ -34,18 +40,18 @@ function commandError(error: unknown, fallback: string): string {
 
 export class Files {
   readonly runtimeDir: string;
-  readonly artifact: string;
   readonly plugins: string;
   readonly venvDir: string;
   readonly python: string;
   readonly customPython: boolean;
   readonly tmp: string;
+  private readonly scanArgs: string[];
 
-  constructor(readonly root: string, readonly release: Release, python = process.env.MAIDBOX_PYTHON) {
+  constructor(readonly root: string, readonly version: string, python = process.env.MAIDBOX_PYTHON) {
     this.runtimeDir = join(root, "maidbox");
-    this.artifact = join(this.runtimeDir, "runtime.pyz");
     this.tmp = join(this.runtimeDir, "tmp");
     this.plugins = join(root, "maidbox_plugins");
+    this.scanArgs = ["-IB", "-m", "telebox", "--scan", this.plugins];
     this.venvDir = join(this.runtimeDir, ".venv");
     this.customPython = python !== undefined;
     this.python = python ?? join(this.venvDir, "bin", "python");
@@ -67,50 +73,52 @@ export class Files {
     }
   }
 
-  private validDigest(digest: string): boolean {
-    return /^[0-9a-f]{64}$/i.test(this.release.sha256) && this.release.sha256.toLowerCase() === digest;
+  private checkPath(): void {
+    if (!isAbsolute(this.python)) throw new SetupError("解释器", "MAIDBOX_PYTHON 必须是绝对路径");
   }
 
-  private requireMatch(matches: boolean): void {
-    if (!matches) throw new SetupError("运行时校验", "runtime.pyz 摘要与此版本原生插件不匹配");
+  private environment(output: string) {
+    const [pythonVersion, installed] = output.trim().split(" ");
+    if (!pythonSupported(pythonVersion)) throw new SetupError("解释器", `需要 Python 3.13 或更高版本，当前为 ${pythonVersion}`);
+    return { pythonVersion, installed };
   }
 
-  async disk(signal?: AbortSignal): Promise<DiskStatus> {
-    try {
-      const info = await stat(this.artifact);
-      if (!info.isFile() || info.size > LIMIT) return "invalid";
-      const hash = createHash("sha256");
-      let size = 0;
-      for await (const chunk of createReadStream(this.artifact, { signal })) {
-        size += (chunk as Buffer).byteLength;
-        if (size > LIMIT) return "invalid";
-        hash.update(chunk);
-      }
-      return this.validDigest(hash.digest("hex")) ? "matched" : "invalid";
-    } catch (error) {
-      if (missing(error)) return "missing";
+  private interpreterError(error: unknown): never {
+    if (!this.customPython && missing(error)) throw new SetupError("未安装", "尚未创建 maidbox/.venv");
+    throw new SetupError("解释器", "解释器不可执行或版本检查失败");
+  }
+
+  private async inspect(signal?: AbortSignal) {
+    this.checkPath();
+    const { stdout } = await run(this.python, inspectArgs, { ...options, cwd: this.root, signal })
+      .catch(error => { signal?.throwIfAborted(); return this.interpreterError(error); });
+    return this.environment(stdout);
+  }
+
+  async installedVersion(signal?: AbortSignal): Promise<string | undefined> {
+    try { return (await this.inspect(signal)).installed; }
+    catch (error) {
+      if (error instanceof SetupError && error.stage === "未安装") return undefined;
       throw error;
     }
   }
 
-  private checkPython(version: string): string {
-    if (!pythonSupported(version)) throw new SetupError("解释器", "需要 Python 3.13 或更高版本");
-    return version;
+  private requireMatch(installed?: string): void {
+    if (!installed) throw new SetupError("未安装", "未安装 maidbox 包");
+    if (installed !== this.version) throw new SetupError("运行时校验", `需要 maidbox==${this.version}，当前为 ${installed}`);
   }
 
   scanSync(): { report: ScanReport; pythonVersion: string } {
-    let info;
-    try { info = statSync(this.artifact); }
-    catch (error) { if (missing(error)) throw new SetupError("未安装", "缺少 runtime.pyz"); throw error; }
-    this.requireMatch(info.isFile() && info.size <= LIMIT && this.validDigest(createHash("sha256").update(readFileSync(this.artifact)).digest("hex")));
-    if (!isAbsolute(this.python)) throw new SetupError("解释器", "MAIDBOX_PYTHON 必须是绝对路径");
-    let pythonVersion;
+    this.checkPath();
     const config = { ...options, cwd: this.root, stdio: ["ignore", "pipe", "pipe"] as ["ignore", "pipe", "pipe"] };
-    try { pythonVersion = this.checkPython(execFileSync(this.python, versionArgs, config).trim()); }
-    catch (error) { throw new SetupError("解释器", error instanceof SetupError ? error.message : "解释器不可执行或版本检查失败"); }
+    let output;
+    try { output = execFileSync(this.python, inspectArgs, config); }
+    catch (error) { this.interpreterError(error); }
+    const { pythonVersion, installed } = this.environment(output);
+    this.requireMatch(installed);
     try {
-      const output = execFileSync(this.python, ["-B", this.artifact, "--scan", this.plugins], config);
-      return { pythonVersion, report: parseScan(JSON.parse(output)) };
+      const scan = execFileSync(this.python, this.scanArgs, config);
+      return { pythonVersion, report: parseScan(JSON.parse(scan)) };
     } catch (error) {
       throw new SetupError("扫描", error instanceof Error ? `插件声明扫描失败 (${(error as NodeJS.ErrnoException).code ?? error.name})` : "插件声明扫描失败", false);
     }
@@ -119,16 +127,10 @@ export class Files {
   async scan(signal: AbortSignal): Promise<{ report: ScanReport; pythonVersion: string }> {
     try { await this.prepare(); }
     catch (error) { throw new SetupError("目录", error instanceof Error ? (error as NodeJS.ErrnoException).code ?? error.name : "无法准备桥接目录"); }
-    const disk = await this.disk(signal);
-    if (disk === "missing") throw new SetupError("未安装", "缺少 runtime.pyz");
-    this.requireMatch(disk === "matched");
-    if (!isAbsolute(this.python)) throw new SetupError("解释器", "MAIDBOX_PYTHON 必须是绝对路径");
-    let pythonVersion: string;
-    const config = { ...options, cwd: this.root, signal };
-    try { pythonVersion = this.checkPython((await run(this.python, versionArgs, config)).stdout.trim()); }
-    catch (error) { throw new SetupError("解释器", error instanceof SetupError ? error.message : "解释器不可执行或版本检查失败"); }
+    const { pythonVersion, installed } = await this.inspect(signal);
+    this.requireMatch(installed);
     try {
-      const { stdout } = await run(this.python, ["-B", this.artifact, "--scan", this.plugins], config);
+      const { stdout } = await run(this.python, this.scanArgs, { ...options, cwd: this.root, signal });
       return { pythonVersion, report: parseScan(JSON.parse(stdout)) };
     } catch (error) {
       throw new SetupError("扫描", error instanceof Error ? `插件声明扫描失败 (${(error as NodeJS.ErrnoException).code ?? error.name})` : "插件声明扫描失败", false);
@@ -176,21 +178,11 @@ export class Files {
     }
   }
 
-  private async ensureVenv(signal: AbortSignal): Promise<boolean> {
-    if (this.customPython) return false;
+  private async createVenv(signal: AbortSignal): Promise<void> {
     try {
-      const version = (await run(this.python, versionArgs, { ...options, cwd: this.root, signal })).stdout.trim();
-      if (pythonSupported(version)) return false;
-      throw new SetupError("虚拟环境", `maidbox/.venv 的 Python 版本 (${version}) 低于 3.13，请删除后重试或设置 MAIDBOX_PYTHON`);
-    } catch (error) {
-      if (error instanceof SetupError) throw error;
-      signal.throwIfAborted();
-      let exists = false;
-      try { await lstat(this.python); exists = true; }
-      catch (statError) { if (!missing(statError)) throw statError; }
-      if (exists) throw new SetupError("虚拟环境", "maidbox/.venv/bin/python 不可执行，请删除 maidbox/.venv 后重试或设置 MAIDBOX_PYTHON");
-    }
-
+      await lstat(this.venvDir);
+      throw new SetupError("虚拟环境", "已有 maidbox/.venv 缺少可用的 Python，请修复环境或设置 MAIDBOX_PYTHON");
+    } catch (error) { if (!missing(error)) throw error; }
     let hasUv = false;
     try {
       await run("uv", ["--version"], { ...options, signal });
@@ -231,42 +223,42 @@ export class Files {
         await rm(tempDir, { recursive: true, force: true });
       }
     }
+  }
 
+  private async changePackage(action: "install" | "uninstall", signal: AbortSignal): Promise<void> {
+    const args = action === "install" ? ["--only-binary", ":all:", `maidbox==${this.version}`] : ["maidbox"];
+    const config = { ...options, cwd: this.root, timeout: 300_000, signal };
     try {
-      this.checkPython((await run(this.python, versionArgs, { ...options, cwd: this.root, signal })).stdout.trim());
+      await run("uv", ["pip", action, "--python", this.python, ...args], config).catch(error => {
+        if (!missing(error)) throw error;
+        return run(this.python, ["-I", "-m", "pip", action, "--disable-pip-version-check",
+          ...(action === "uninstall" ? ["-y"] : []), ...args], config);
+      });
     } catch (error) {
-      throw new SetupError("虚拟环境", error instanceof SetupError ? error.message : "新创建的 maidbox/.venv 无法运行 Python 3.13+");
+      signal.throwIfAborted();
+      throw new SetupError(action === "install" ? "安装" : "卸载", commandError(error, `maidbox ${action} 失败`));
     }
-    return true;
   }
 
   async install(signal: AbortSignal): Promise<InstallResult> {
     await this.prepare();
-    const disk = await this.disk(signal);
-    if (disk !== "matched") {
-      if (!/^https:\/\//i.test(this.release.url) || !/^[0-9a-f]{64}$/i.test(this.release.sha256)) {
-        throw new SetupError("安装", "没有配置配套的 HTTPS 发布制品及 SHA-256 摘要");
-      }
-      const temporary = join(this.runtimeDir, `.runtime-${randomUUID()}.part`);
-      const downloadSignal = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
-      let moved = false;
-      try {
-        const digest = await this.downloadVerified(this.release.url, temporary, downloadSignal, "安装");
-        this.requireMatch(this.validDigest(digest));
-        signal.throwIfAborted();
-        await rename(temporary, this.artifact);
-        moved = true;
-      } finally {
-        if (!moved) await rm(temporary, { force: true });
-      }
+    let env;
+    try { env = await this.inspect(signal); }
+    catch (error) {
+      if (!(error instanceof SetupError && error.stage === "未安装")) throw error;
+      await this.createVenv(signal);
+      env = await this.inspect(signal);
     }
-    const venvCreated = await this.ensureVenv(signal);
-    if (disk === "matched") return venvCreated ? "venv" : "unchanged";
-    return disk === "missing" ? "installed" : "updated";
+    if (env.installed === this.version) return "unchanged";
+    await this.changePackage("install", signal);
+    this.requireMatch((await this.inspect(signal)).installed);
+    return env.installed ? "updated" : "installed";
   }
 
-  async uninstall(): Promise<boolean> {
-    try { await unlink(this.artifact); return true; }
-    catch (error) { if (missing(error)) return false; throw error; }
+  async uninstall(signal: AbortSignal): Promise<boolean> {
+    if (!await this.installedVersion(signal)) return false;
+    await this.changePackage("uninstall", signal);
+    if (await this.installedVersion(signal)) throw new SetupError("卸载", "当前解释器仍能找到 maidbox 包");
+    return true;
   }
 }

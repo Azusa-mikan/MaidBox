@@ -13,16 +13,17 @@ from zipfile import ZipFile
 root, instance = map(Path, sys.argv[1:])
 project = tomllib.loads((root / 'pyproject.toml').read_text())['project']
 dist = root / 'dist'
-runtime = dist / 'runtime.pyz'
-wheel_info = f'maidbox_stubs-{project["version"]}.dist-info'
-with ZipFile(dist / f'maidbox_stubs-{project["version"]}-py3-none-any.whl') as wheel:
-    stubs = {'telebox-stubs/__init__.pyi', 'telebox-stubs/_raw.pyi'}
+wheel_info = f'maidbox-{project["version"]}.dist-info'
+wheel_path = dist / f'maidbox-{project["version"]}-py3-none-any.whl'
+with ZipFile(wheel_path) as wheel:
     files = {name for name in wheel.namelist() if not name.endswith('/')}
-    expected = stubs | {f'{wheel_info}/{file}' for file in ('METADATA', 'WHEEL', 'RECORD')}
+    expected = {f'telebox/{path.name}' for path in (root / 'telebox').glob('*.py')}
+    expected.update({'telebox/__init__.pyi', 'telebox/_raw.pyi', 'telebox/py.typed'})
+    expected.update(f'{wheel_info}/{file}' for file in ('METADATA', 'WHEEL', 'RECORD'))
     assert expected <= files <= expected | {f'{wheel_info}/top_level.txt'}, files
     metadata = message_from_bytes(wheel.read(f'{wheel_info}/METADATA'))
     assert (metadata['Name'], metadata['Version'], metadata['Requires-Python']) == (
-        'maidbox-stubs', project['version'], project['requires-python'],
+        'maidbox', project['version'], project['requires-python'],
     )
     tag = message_from_bytes(wheel.read(f'{wheel_info}/WHEEL'))
     assert tag['Root-Is-Purelib'] == 'true' and tag['Tag'] == 'py3-none-any'
@@ -36,11 +37,14 @@ with ZipFile(dist / f'maidbox_stubs-{project["version"]}-py3-none-any.whl') as w
             encoded = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b'=').decode()
             assert (digest, size) == (f'sha256={encoded}', str(len(data))), name
 
-with ZipFile(runtime) as app:
-    files = set(app.namelist())
-    assert {'__main__.py', 'main.py', 'telebox/__init__.py', 'telebox/_schema.py'} <= files
-    assert all(name.startswith('telebox/') and name.endswith('.py')
-               for name in files - {'__main__.py', 'main.py'})
+venv = instance / 'maidbox/.venv'
+python = venv / 'bin/python'
+subprocess.run(['uv', 'venv', '--python', sys.executable, str(venv)], check=True)
+subprocess.run(['uv', 'pip', 'install', '--python', str(python), '--no-index', str(wheel_path)], check=True)
+subprocess.run([str(python), '-I', '-c', '''
+from telebox import Message, command, raw
+assert raw.functions.messages.GetOnlines(peer=123).peer == 123
+'''], check=True, cwd=instance)
 
 plugins = instance / 'maidbox_plugins'
 plugins.mkdir()
@@ -67,7 +71,7 @@ async def schedule():
 '''.lstrip())
 plugins.joinpath('_ignored.py').write_text('not valid Python!')
 manifest = json.loads(subprocess.check_output(
-    [sys.executable, str(runtime), '--scan', str(plugins)], cwd=instance, timeout=10,
+    [str(python), '-I', '-m', 'telebox', '--scan', str(plugins)], cwd=instance, timeout=10,
 ))
 assert manifest['files'] == ['hello.py'], manifest
 assert manifest['commands'] == [{

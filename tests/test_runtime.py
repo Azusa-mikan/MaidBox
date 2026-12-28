@@ -7,7 +7,6 @@ import sys
 import tempfile
 import textwrap
 import unittest
-import zipfile
 from pathlib import Path
 
 from telebox._context import EventContext, TelegramError, current_event
@@ -294,9 +293,8 @@ class RuntimeWireTest(unittest.IsolatedAsyncioTestCase):
                         await asyncio.wait_for(Wire(left).receive(), 3)
 
 
-class RuntimeZipappTest(unittest.TestCase):
+class RuntimeModuleTest(unittest.TestCase):
     def test_packaged_entry_scans_then_serves_fd3_without_stdio_protocol(self):
-        root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
             plugins = Path(directory) / "plugins"
             plugins.mkdir()
@@ -306,13 +304,7 @@ class RuntimeZipappTest(unittest.TestCase):
                 @command("hello")
                 async def hello(msg): pass
             ''')
-            archive = Path(directory) / "runtime.pyz"
-            with zipfile.ZipFile(archive, "w") as package:
-                package.writestr("__main__.py", "from main import main\nmain()\n")
-                package.write(root / "main.py", "main.py")
-                for source in (root / "telebox").rglob("*.py"):
-                    package.write(source, source.relative_to(root))
-            scan_result = subprocess.run([sys.executable, str(archive), "--scan", str(plugins)],
+            scan_result = subprocess.run([sys.executable, "-I", "-m", "telebox", "--scan", str(plugins)],
                                          cwd=directory, capture_output=True, text=True, timeout=5, check=True)
             manifest = json.loads(scan_result.stdout)
             self.assertEqual(manifest["commands"][0]["name"], "hello")
@@ -321,7 +313,7 @@ class RuntimeZipappTest(unittest.TestCase):
                 host.settimeout(5)
                 # Keep the inherited socket descriptor, then exec with it in protocol slot 3.
                 launch = "import os,sys; os.dup2(int(sys.argv[1]),3); os.execv(sys.executable,[sys.executable,*sys.argv[2:]])"
-                with subprocess.Popen([sys.executable, "-c", launch, str(guest.fileno()), str(archive), str(plugins)],
+                with subprocess.Popen([sys.executable, "-c", launch, str(guest.fileno()), "-I", "-m", "telebox", str(plugins)],
                                       cwd=directory, pass_fds=(guest.fileno(),), stdin=subprocess.DEVNULL,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
                     try:
@@ -339,25 +331,17 @@ class RuntimeZipappTest(unittest.TestCase):
                         if child.returncode is None:
                             child.kill()
 
-    def test_zipapp_exits_cleanly_on_sigint_and_sigterm(self):
-        root = Path(__file__).resolve().parent.parent
+    def test_module_exits_cleanly_on_sigint_and_sigterm(self):
         for sig in (signal.SIGINT, signal.SIGTERM):
             with self.subTest(signal=sig.name), tempfile.TemporaryDirectory() as directory:
-                base = Path(directory)
-                plugins = base / "plugins"
+                plugins = Path(directory) / "plugins"
                 plugins.mkdir()
-                archive = base / "runtime.pyz"
-                with zipfile.ZipFile(archive, "w") as package:
-                    package.writestr("__main__.py", "from main import main\nraise SystemExit(main())\n")
-                    package.write(root / "main.py", "main.py")
-                    for source in (root / "telebox").rglob("*.py"):
-                        package.write(source, source.relative_to(root))
                 manifest = scan(plugins)
                 host, guest = socket.socketpair()
                 with host, guest:
                     host.settimeout(5)
                     launch = "import os,sys; os.dup2(int(sys.argv[1]),3); os.execv(sys.executable,[sys.executable,*sys.argv[2:]])"
-                    with subprocess.Popen([sys.executable, "-c", launch, str(guest.fileno()), str(archive), str(plugins)],
+                    with subprocess.Popen([sys.executable, "-c", launch, str(guest.fileno()), "-I", "-m", "telebox", str(plugins)],
                                           cwd=directory, pass_fds=(guest.fileno(),), stdin=subprocess.DEVNULL,
                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
                         try:

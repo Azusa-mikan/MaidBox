@@ -4,11 +4,13 @@
 
 ## 自动发布（GitHub Releases + PyPI）
 
-推送与项目版本（`package.json`、`pyproject.toml`、`telebox/_runtime.py`）匹配的 `v<版本>` 标签后，GitHub Actions（`.github/workflows/release.yml`）会：
+首次发布前，在 [PyPI Publishing](https://pypi.org/manage/account/publishing/) 添加 GitHub Pending Publisher：项目 `maidbox`，所有者 `Azusa-mikan`，仓库 `MaidBox`，工作流 `release.yml`，Environment 留空。
 
-1. 从同一份源码构建 `maidbox.ts`、`runtime.pyz` 和 `maidbox-stubs` wheel；
-2. 将三份产物上传到 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases)（`maidbox.ts` 内置对应版本的下载地址与 SHA-256）；
-3. 通过 Trusted Publishing（OIDC）将 `maidbox-stubs` 发布到 PyPI。
+推送与 `package.json` 和 `pyproject.toml` 版本匹配的 `v<版本>` 标签后，GitHub Actions（`.github/workflows/release.yml`）会：
+
+1. 构建 `maidbox.ts` 和 `maidbox` wheel，在隔离环境安装 wheel，验证插件扫描和子进程通信；
+2. 通过 Trusted Publishing（OIDC）将 `maidbox` 发布到 PyPI；
+3. 将宿主插件和同版 wheel 上传到 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases)。
 
 ## 本地构建 MaidBox 产物
 
@@ -16,18 +18,13 @@
 
 ```sh
 npm ci
-npm run build -- --release-base https://127.0.0.1:4443 --python python3.13
+npm run build -- --python python3.13
 ```
 
 | `dist/` 里的产物 | 用途 |
 | --- | --- |
 | `maidbox.ts` | 放进 `TeleBox/plugins/` |
-| `runtime.pyz` | 离线复制到 `TeleBox/maidbox/`，或部署到 `--release-base` 对应的 HTTPS 目录 |
-| `maidbox_stubs-<版本>-py3-none-any.whl` | 开发环境类型提示包（对应 PyPI `maidbox-stubs`） |
-
-::: info 关于 `--release-base`
-`https://127.0.0.1:4443` 适合仅做离线安装，直接拷贝产物即可。如果是自建在线发布源，把 `--release-base` 换成实际 HTTPS 目录地址，构建会把 `/runtime.pyz` 拼到末尾，并将地址与 SHA-256 写入 `maidbox.ts`（产物需自行上传至该地址）。
-:::
+| `maidbox-<版本>-py3-none-any.whl` | 离线安装到 Python 环境，包含运行时、SDK 和类型存根 |
 
 ::: details 何时需要加 `--telebox-root`？
 普通打包直接使用仓库里已有的 SDK 与存根。只有修改了 SDK/Raw 生成规则时，才加 `--telebox-root "$TELEBOX_ROOT"` 从装好依赖的 TeleBox 重新生成（当前目标：Teleproto **1.236.0**）。
@@ -41,7 +38,7 @@ npm run build -- --release-base https://127.0.0.1:4443 --python python3.13
 npm run check:artifacts -- --telebox-root "$TELEBOX_ROOT" --python python3.13
 ```
 
-该检查会校验 zipapp 结构、扫描清单、wheel 元数据，并用 TeleBox 加载器加载 `maidbox.ts`（不登录 Telegram）。如果构建时填了正在提供同版 `runtime.pyz` 的 HTTPS 地址，可追加 `--install` 一并验证在线下载与 SHA-256 校验。
+该检查在临时虚拟环境中验证 wheel 内容、SDK 导入和扫描清单，再用 TeleBox 加载器加载 `maidbox.ts`，从本地 wheel 验证卸载、重装及命令注册，无需登录 Telegram。
 
 ## 部署文档站（Cloudflare Pages）
 
@@ -51,7 +48,7 @@ npm run check:artifacts -- --telebox-root "$TELEBOX_ROOT" --python python3.13
 - `npm run docs:preview` — 预览 `.vitepress/dist/`
 
 ::: tip 别混淆两个构建命令
-`npm run docs:build` 只构建 VitePress 文档站；`npm run build` 才是打包 `maidbox.ts`、`runtime.pyz` 和 `maidbox-stubs`。
+`npm run docs:build` 只构建 VitePress 文档站；`npm run build` 才会打包 `maidbox.ts` 和 `maidbox` wheel。
 :::
 
 在 [Cloudflare Pages Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/) 中连接仓库后填写：

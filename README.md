@@ -9,9 +9,11 @@
 需要一套运行在 Linux 上、已经能登录并执行命令的 TeleBox 主版。
 
 1. 从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
-2. 用运行 TeleBox 的账号发送 `.reload`，再发 `.maid install`。
+2. 用运行 TeleBox 的账号依次发送 `.reload`、`.maid install`、`.reload`。
 
-`.maid install` 会自动下载校验配套的 `runtime.pyz`；未设置 `MAIDBOX_PYTHON` 且 `maidbox/.venv` 缺失时，会调用 `uv` 自动创建 Python 3.13 虚拟环境（没有 `uv` 也会临时下载官方单二进制，用完即删）。
+`.maid install` 在 `TeleBox/maidbox/.venv` 中安装与宿主同版的 `maidbox`，缺少环境时用 `uv` 创建 Python 3.13 虚拟环境。设置了 `MAIDBOX_PYTHON` 则使用指定的解释器。
+
+开发插件时，编辑器选择这个虚拟环境即可。单独的开发项目可用 `uv add --dev maidbox` 安装 SDK 和类型提示。若装过 `maidbox-stubs`，请先移除旧存根包。Python 导入名仍为 `telebox`。
 
 ## 第一个插件
 

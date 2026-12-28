@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -242,8 +242,6 @@ export async function generate(teleboxRoot, python = 'python3') {
     `\nRAW_VALUES = RAW_INPUTS | RAW_OUTPUTS | json.loads(${json(json(valueOverrides))})\n` +
     `ENTITY_FIELDS = {tag: {snake(name): (kind, optional) for name, kind, _, optional in rule['fields']}\n` +
     `                 for tag, rule in ENTITIES.items()}\n`;
-  const directory = resolve(root, 'stubs/telebox-stubs');
-  await mkdir(directory, {recursive: true});
   execFileSync(python, [resolve(root, 'tools/generate-stubs.py'), root], {
     input: json({...maps, RAW_VALUES: sorted(Object.entries({...maps.RAW_INPUTS, ...maps.RAW_OUTPUTS, ...valueOverrides}))}),
     maxBuffer: 8 << 20, stdio: ['pipe', 'inherit', 'inherit'],

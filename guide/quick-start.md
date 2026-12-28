@@ -16,20 +16,23 @@
 
 > 本文用默认前缀 `.` 举例；如果你改过 TeleBox 前缀，换成自己的。
 
-`.maid install` 会下载校验配套的 `TeleBox/maidbox/runtime.pyz`。如果没设置 `MAIDBOX_PYTHON` 且 `TeleBox/maidbox/.venv` 不存在，会调用 `uv` 创建 Python 3.13 虚拟环境（自带 `pip`；机器没有 `uv` 时临时下载官方单二进制，用完删除）。
+`.maid install` 将与 `maidbox.ts` 同版的 `maidbox` 包安装到 `TeleBox/maidbox/.venv`。环境不存在时，用 `uv` 创建 Python 3.13 虚拟环境并预装 `pip`。机器没有 `uv` 时，创建环境所用的 `uv` 会临时下载，随后用环境里的 `pip` 安装包。
+
+从 0.1.x 升级时，替换 `maidbox.ts` 后依次执行 `.reload`、`.maid install`、`.reload`。原有插件和环境继续使用，旧的 `maidbox/runtime.pyz` 不再加载。
 
 ::: details 使用已有 Python 环境
-在启动 TeleBox 的环境里设置 `MAIDBOX_PYTHON` 为解释器绝对路径（例如 `/opt/my-env/bin/python`）。`.maid install` 会跳过创建 `maidbox/.venv`，插件依赖安装到这个环境。
+在启动 TeleBox 的环境里设置 `MAIDBOX_PYTHON` 为 Python 3.13+ 解释器的绝对路径（例如 `/opt/my-env/bin/python`）。安装、更新、卸载 `maidbox` 和安装插件依赖都会使用这个环境。请确保有 `uv` 或该解释器的 `pip`。
 :::
 
 ::: details 离线安装
-从同一个 Release 下载 `maidbox.ts` 和 `runtime.pyz`，分别放到 `TeleBox/plugins/maidbox.ts` 和 `TeleBox/maidbox/runtime.pyz`。在 TeleBox 根目录执行：
+从同一个 Release 下载 `maidbox.ts` 和 `maidbox-*.whl`，将前者放进 `TeleBox/plugins/`，后者放到 TeleBox 根目录。准备好本地 Python 3.13 和 `uv`，在根目录执行（已有环境则跳过第一行）：
 
 ```sh
-uv venv --seed --python 3.13 maidbox/.venv
+uv venv --offline --python 3.13 maidbox/.venv
+uv pip install --no-index --python maidbox/.venv/bin/python ./maidbox-0.2.0-py3-none-any.whl
 ```
 
-（或设置 `MAIDBOX_PYTHON`。）然后发送 `.reload`。
+将文件名换成实际下载的版本。使用自定义解释器时把 `--python` 后的路径换成 `MAIDBOX_PYTHON` 指定的路径。安装后发送 `.reload`。
 :::
 
 ## 第一个插件
@@ -57,8 +60,7 @@ TeleBox/
 ├── plugins/
 │   └── maidbox.ts
 ├── maidbox/
-│   ├── .venv/
-│   └── runtime.pyz
+│   └── .venv/
 └── maidbox_plugins/
     └── hello.py
 ```
@@ -71,12 +73,12 @@ TeleBox/
 ```text
 MaidBox 运行状态
 状态：运行中
-版本：0.1.2
+版本：0.2.0
 PID：12345，运行时间：12 秒
 内存占用 (RSS)：32.4 MiB
 Python：3.13.14
 解释器：/path/to/TeleBox/maidbox/.venv/bin/python
-运行时：/path/to/TeleBox/maidbox/runtime.pyz
+运行时：maidbox==0.2.0
 插件目录：/path/to/TeleBox/maidbox_plugins
 加载成功：1，失败：0
 原生已注册：1，可用命令：1，消息监听器：0，定时任务：0
@@ -97,13 +99,15 @@ IPC 往返延迟：0.42 ms，命令分发：正常
 
 ## 编辑器类型补全
 
-在开发项目使用的 Python 环境里安装 `maidbox-stubs`：
+在 TeleBox 所在机器上开发，直接在编辑器里选择 `.maid status` 显示的解释器。`maidbox` 已包含 SDK 源码、类型存根和 Raw API 补全。
+
+单独开发时，在 Python 3.13+ 的项目中安装：
 
 ```sh
-uv pip install maidbox-stubs
+uv add --dev maidbox
 ```
 
-代码里仍然写 `from telebox import Message, command`。`maidbox-stubs` 只提供 `.pyi` 类型提示，不需要装进 TeleBox 的 `maidbox/.venv`。
+如果旧环境中装过 `maidbox-stubs`，先从项目依赖移除它；通过 `uv pip` 安装的可执行 `uv pip uninstall maidbox-stubs`。旧存根会优先于新包内的类型提示。代码仍写 `from telebox import Message, command`。
 
 ## 下一步
 

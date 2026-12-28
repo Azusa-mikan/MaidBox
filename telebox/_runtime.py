@@ -10,6 +10,7 @@ import socket
 import sys
 from contextlib import ExitStack
 from dataclasses import dataclass
+from importlib.metadata import version
 from itertools import count
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from ._registry import PluginModules, Registry
 from ._scan import HEALTH_COMMAND, scan, validate_manifest
 from ._wire import FrameTooLarge, Wire, WireError, encode
 
-RUNTIME_VERSION = "0.1.2"
+RUNTIME_VERSION = version("maidbox")
 PROTOCOL_VERSION = 1
 STARTUP_TIMEOUT = 300
 CALL_TIMEOUT = 30

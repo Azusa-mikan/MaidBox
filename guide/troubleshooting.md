@@ -7,8 +7,8 @@
 | `.maid status` 看到什么 | 含义与下一步 |
 | --- | --- |
 | 找不到 `.maid` | `maidbox.ts` 没放对位置，或还没重载 TeleBox。确认它在 `TeleBox/plugins/maidbox.ts`，用你的前缀执行 `.reload` |
-| `状态：未安装` | 缺少 `TeleBox/maidbox/runtime.pyz`。本人执行 `.maid install`（离线时手动放入同版 `runtime.pyz`） |
-| `状态：启动失败` | 看下方具体阶段：<br>· **解释器**：执行 `.maid install` 自动建 `maidbox/.venv`，或检查 `MAIDBOX_PYTHON` 绝对路径及 Python ≥ 3.13<br>· **运行时校验 / 摘要不匹配**：`maidbox.ts` 和 `runtime.pyz` 不是同一版，重新执行 `.maid install` 或替换成同一套 Release 产物<br>· **目录**：检查 `maidbox/` 和 `maidbox_plugins/` 读写权限 |
+| `状态：未安装` | 虚拟环境不存在或未安装 `maidbox`。本人执行 `.maid install`，或按[离线安装说明](./quick-start.md#安装-maidbox)安装同版 wheel |
+| `状态：启动失败` | 看下方具体阶段：<br>· **解释器**：检查 `maidbox/.venv` 或 `MAIDBOX_PYTHON` 绝对路径及 Python ≥ 3.13<br>· **运行时校验**：`maidbox.ts` 与 Python 包版本不一致，重新执行 `.maid install`、`.reload`<br>· **目录**：检查 `maidbox/` 和 `maidbox_plugins/` 读写权限 |
 | `等待注册：xxx` | Python 进程已经加载了命令 `xxx`，但 TeleBox 原生命令表还没有入口。执行 TeleBox 的 `.reload` |
 | `已停用：xxx` | 本轮 Python 没加载到原处理器（加载报错或函数已删除）。修好报错文件后 `.maid reload`，或确实删了命令就执行 `.reload` 清理入口 |
 | `命令冲突：xxx` | 与 TeleBox 原生命令或其他插件重名。改掉 Python 里的 `@command(...)` 名字，再执行 `.reload` |
@@ -37,11 +37,11 @@ Telegram 里的 `.maid status` 为了控制消息长度，只显示简短原因�
 | `.maid` | 显示简短帮助 | 不限 |
 | `.maid status` | 查看运行状态、加载统计、槽位阻塞和故障原因 | 不限 |
 | `.maid reload` | 只重启 Python 子进程，重载插件与运行时 | **不允许** |
-| `.maid install` | 下载/更新 `runtime.pyz`，缺失时用 `uv` 自动创建 `maidbox/.venv` | **不允许** |
-| `.maid uninstall` | 停止 Python 运行时并删除 `runtime.pyz` | **不允许** |
+| `.maid install` | 安装与宿主同版的 `maidbox` 包，缺少默认环境时用 `uv` 创建 | **不允许** |
+| `.maid uninstall` | 停止 Python 运行时并卸载 `maidbox` 包 | **不允许** |
 
 ::: warning 卸载保留了什么
-`.maid uninstall` 只删除 `runtime.pyz`，**不会**删除 `maidbox/.venv`、`maidbox_plugins/` 里的插件，以及 `plugins/maidbox.ts`。想彻底移除已停用的旧命令入口，卸载后再执行一次 TeleBox 的 `.reload`。
+`.maid uninstall` 只从当前解释器卸载 `maidbox`，保留虚拟环境、第三方依赖、`maidbox_plugins/` 里的插件和 `plugins/maidbox.ts`。想移除已停用的旧命令入口，卸载后再执行一次 TeleBox 的 `.reload`。
 :::
 
 ## 判断是宿主问题还是 MaidBox 问题

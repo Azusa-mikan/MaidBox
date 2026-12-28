@@ -6,8 +6,8 @@ import { tryGetCurrentRuntime } from "@utils/runtimeAccess";
 import { cronManager } from "@utils/cronManager";
 import { htmlEscape } from "@utils/htmlEscape";
 import * as api from "./api";
-import { RELEASE } from "./release";
-import { Files, SetupError, type DiskStatus } from "./artifact";
+import { version } from "../package.json";
+import { Files, SetupError } from "./artifact";
 import { MANAGEMENT_COMMAND, brief, type ScanReport } from "./manifest";
 import { Supervisor, type Action } from "./supervisor";
 import { WireError } from "./transport";
@@ -51,7 +51,7 @@ export class MaidBox extends Plugin {
   readonly description = () => `Python 插件桥接器。执行 <code>${htmlEscape(managementCommand())}</code> 查看管理命令。`;
   readonly cmdHandlers: Plugin["cmdHandlers"] = Object.create(null);
   readonly listenMessageHandlerIgnoreEdited = true;
-  private readonly files = new Files(process.cwd(), RELEASE);
+  private readonly files = new Files(process.cwd(), version);
   private registered = new Set<string>();
   private proposed = new Set<string>();
   private scan?: ScanReport;
@@ -103,13 +103,13 @@ export class MaidBox extends Plugin {
       spawn: (report, callbacks) => {
         const client = tryGetCurrentRuntime()?.client as TelegramClient | undefined;
         if (!client || !valid()) throw new SetupError("启动", "TeleBox 当前客户端不可用", false);
-        const child = spawn(this.files.python, ["-B", "-u", this.files.artifact, this.files.plugins], {
+        const child = spawn(this.files.python, ["-IBu", "-m", "telebox", this.files.plugins], {
           cwd: this.files.root,
           stdio: ["ignore", "inherit", "inherit", "pipe"],
         });
         // Track exit without leaving one permanent TeleBox disposable per local reload.
         const worker = new Worker(child, {
-          ...callbacks, log, report, client, api, tmp: this.files.tmp, version: RELEASE.version,
+          ...callbacks, log, report, client, api, tmp: this.files.tmp, version,
         });
         context.lifecycle.trackTask(worker.exit, { label: "maidbox:child" });
         return worker;
@@ -177,8 +177,8 @@ export class MaidBox extends Plugin {
 
   private async unavailableMessage(): Promise<string> {
     try {
-      if (await this.files.disk() === "missing" && !this.supervisor?.worker) return `MaidBox 运行时未安装。执行 ${managementCommand()} install。`;
-    } catch { /* The status command reports disk errors. */ }
+      if (!this.supervisor?.worker && !await this.files.installedVersion()) return `MaidBox 运行时未安装。执行 ${managementCommand()} install。`;
+    } catch { /* The status command reports interpreter errors. */ }
     return `MaidBox 暂不可用。执行 ${managementCommand()} status 查看原因。`;
   }
 
@@ -224,7 +224,7 @@ export class MaidBox extends Plugin {
         this.fallbackOperation = action;
         try {
           if (action === "install") result = await this.files.install(this.lifetime.signal);
-          else if (action === "uninstall") result = await this.files.uninstall() ? "removed" : "missing";
+          else if (action === "uninstall") result = await this.files.uninstall(this.lifetime.signal) ? "removed" : "missing";
           else result = "native-reload";
         } finally { this.fallbackOperation = undefined; }
       }
@@ -232,15 +232,14 @@ export class MaidBox extends Plugin {
       const reason = brief(error);
       log(`管理操作 ${action} 失败`, error);
       await this.respond(msg, `${error instanceof SetupError ? error.stage : action}：${reason}\n` +
-        (action === "uninstall" ? `文件：${this.files.artifact}` : `执行 ${managementCommand()} status 查看详情。`));
+        (action === "uninstall" ? `解释器：${this.files.python}` : `执行 ${managementCommand()} status 查看详情。`));
       return;
     }
     const native = `${prefix()}reload`;
     const bridge = managementCommand();
     switch (result) {
       case "installed": await this.respond(msg, `已安装 Python 运行时。执行 ${native} 注册命令。`); break;
-      case "updated": await this.respond(msg, `已更新 Python 运行时。执行 ${bridge} reload 启用；首次注册命令请执行 ${native}。`); break;
-      case "venv": await this.respond(msg, `已创建 Python 虚拟环境。执行 ${native} 注册命令。`); break;
+      case "updated": await this.respond(msg, `已更新 Python 运行时。执行 ${native} 注册命令。`); break;
       case "unchanged": await this.respond(msg, `配套 Python 运行时已安装。首次注册命令请执行 ${native}。`); break;
       case "removed": await this.respond(msg, `已卸载 Python 运行时，保留插件及环境。执行 ${native} 可移除旧命令入口。`); break;
       case "missing": await this.respond(msg, "MaidBox 尚未安装。"); break;
@@ -294,23 +293,25 @@ export class MaidBox extends Plugin {
   private async status(): Promise<string> {
     const controller = this.supervisor;
     const probe = await controller?.probeStatus();
-    let disk: DiskStatus | undefined, diskError: string | undefined;
-    try { disk = await this.files.disk(); }
-    catch (error) { diskError = brief(error); }
+    let installed: string | undefined, packageError: string | undefined;
+    try { installed = await this.files.installedVersion(); }
+    catch (error) { packageError = brief(error); }
+    const mismatch = installed && installed !== version;
     const worker = controller?.worker;
     const health = controller?.health;
     const realtime = probe?.worker === worker ? probe?.probe : undefined;
     const checking = realtime ?? health?.probe;
-    const problem = controller?.problem ?? (this.bootstrapIssue instanceof SetupError && !controller ?
+    const issue = controller?.problem ?? (this.bootstrapIssue instanceof SetupError && !controller ?
       { stage: this.bootstrapIssue.stage, reason: brief(this.bootstrapIssue) } : undefined);
+    const problem = installed === version && (issue?.stage === "未安装" || issue?.stage === "运行时校验") ? undefined : issue;
     const stuck = health && (health.stuck.command || health.stuck.other);
     let state: string;
-    if (!worker && disk === "missing") state = "未安装";
+    if (!worker && !installed && !packageError) state = "未安装";
     else if (controller?.starting) state = "启动中";
     else if (worker && checking && !checking.ok) state = "无响应";
     else if (worker?.serving && stuck) state = "业务阻塞";
     else if (worker?.serving) state = "运行中";
-    else if (diskError || disk === "invalid" || (problem && problem.stage !== "运行")) state = "启动失败";
+    else if (packageError || mismatch || (problem && problem.stage !== "运行")) state = "启动失败";
     else state = "已停止";
     const manifest = worker?.manifest;
     const exit = controller?.lastExit;
@@ -319,7 +320,7 @@ export class MaidBox extends Plugin {
       `PID：${worker?.child.pid ?? unavailable}，运行时间：${worker ? `${Math.floor((Date.now() - worker.started) / 1000)} 秒` : unavailable}`,
       `内存占用 (RSS)：${checking?.rss === undefined ? unavailable : `${(checking.rss / 1048576).toFixed(1)} MiB`}`,
       `Python：${manifest?.python_version ?? controller?.pythonVersion ?? this.pythonVersion ?? unavailable}`, `解释器：${this.files.python}`,
-      `运行时：${this.files.artifact}`, `插件目录：${this.files.plugins}`,
+      `运行时：${installed ? `maidbox==${installed}` : unavailable}`, `插件目录：${this.files.plugins}`,
       ...this.stats(),
       `IPC 往返延迟：${checking?.ping === undefined ? unavailable : `${checking.ping.toFixed(2)} ms`}，命令分发：${checking ? checking.ok ? "正常" : checking.reason ?? "无响应" : unavailable}`,
       `最近定期检查：${health?.checked === undefined ? unavailable : `${Math.max(0, Math.floor((Date.now() - health.checked) / 1000))} 秒前`}，连续失败：${health ? `${health.failures}/3` : unavailable}`,
@@ -337,9 +338,9 @@ export class MaidBox extends Plugin {
     if (problem) summary.push(`${problem.stage}：${problem.reason}`);
     if (exit && !worker) summary.push(`退出码：${exit.code ?? unavailable}，终止信号：${exit.signal ?? unavailable}`);
     if (controller?.retryAt !== undefined) summary.push(`自动重试：${new Date(controller.retryAt).toISOString()}`);
-    if (diskError) summary.push(`读取运行时失败：${diskError}；请检查目录及权限。`);
+    if (packageError && problem?.reason !== packageError) summary.push(`读取运行时失败：${packageError}`);
     if (problem?.stage === "目录") summary.push("请检查运行时和插件目录的读写权限，再重载。");
-    if (disk === "invalid" || problem?.stage === "启动握手" && /不匹配/.test(problem.reason)) summary.push(`重新放置配套制品或执行 ${bridge} install。`);
+    if (mismatch || problem?.stage === "启动握手" && /不匹配/.test(problem.reason)) summary.push(`执行 ${bridge} install 安装 maidbox==${version}。`);
     else if (state === "未安装") summary.push(`执行 ${bridge} install。`);
     else if (problem?.stage === "解释器") summary.push(`请执行 ${bridge} install 自动创建 maidbox/.venv，或设置 MAIDBOX_PYTHON 为 Python 3.13+ 的绝对路径后重载。`);
     else if (state === "已停止" && !controller?.retryAt) summary.push(`首次注册命令请执行 ${prefix()}reload。`);

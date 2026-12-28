@@ -10,10 +10,9 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const { values } = parseArgs({ options: {
   'telebox-root': { type: 'string' },
   python: { type: 'string', default: 'python3' },
-  install: { type: 'boolean', default: false },
 } });
 if (!values['telebox-root']) {
-  throw new Error('Usage: npm run check:artifacts -- --telebox-root PATH [--python PYTHON] [--install]');
+  throw new Error('Usage: npm run check:artifacts -- --telebox-root PATH [--python PYTHON]');
 }
 const telebox = resolve(values['telebox-root']);
 const dist = join(root, 'dist');
@@ -28,19 +27,18 @@ try {
   cpSync(join(telebox, 'tsconfig.json'), join(instance, 'tsconfig.json'));
   cpSync(join(telebox, 'package.json'), join(instance, 'package.json'));
   mkdirSync(join(instance, 'plugins'));
-  mkdirSync(join(instance, 'maidbox'));
   cpSync(join(dist, 'maidbox.ts'), join(instance, 'plugins', 'maidbox.ts'));
   execFileSync(process.execPath, [
     `--localstorage-file=${join(instance, 'localstorage')}`,
     '-r', join(telebox, 'node_modules/tsconfig-paths/register'),
     '-r', join(telebox, 'scripts/esbuild-register.cjs'),
-    join(root, 'tools/check-plugin.cjs'), join(dist, 'runtime.pyz'),
+    join(root, 'tools/check-plugin.cjs'),
   ], {
     cwd: instance, stdio: 'inherit', timeout: 60_000,
-    env: { ...process.env, MAIDBOX_PYTHON: python, TS_NODE_PROJECT: join(instance, 'tsconfig.json'),
-      MAIDBOX_ARTIFACT_INSTALL: values.install ? '1' : '0' },
+    env: { ...process.env, MAIDBOX_PYTHON: undefined, TS_NODE_PROJECT: join(instance, 'tsconfig.json'),
+      UV_NO_INDEX: '1', UV_FIND_LINKS: dist },
   });
-  console.log('Verified runtime scan manifests, stub-only wheel and standalone TeleBox plugin.');
+  console.log('Verified wheel installation, plugin scanning, standalone TeleBox loading and removal.');
 } finally {
   rmSync(instance, { recursive: true, force: true });
 }

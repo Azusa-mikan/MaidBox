@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { RAW_REQUESTS } from '../host/generated';
 
 export default {
-  watch: ['../stubs/telebox-stubs/_raw.pyi'],
+  watch: ['../telebox/_raw.pyi'],
   load([file]: string[]) {
     const [, functions] = readFileSync(file, 'utf8').split('\nclass functions:\n');
     const rows = [];

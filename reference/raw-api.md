@@ -63,7 +63,7 @@ async def raw_quote(msg: Message):
 
 下表由构建脚本直接从类型存根生成并与运行时白名单校验一致。调用时在请求名前加上 `raw.functions.`（例如 `raw.functions.messages.GetOnlines(peer=...)`），参数一律按关键字传入，带 `= ...` 的可选参数可省略。
 
-`_In_` 和 `_Out_` 开头的类型别名完整定义见 [GitHub 上的 `_raw.pyi`](https://github.com/Azusa-mikan/MaidBox/blob/main/stubs/telebox-stubs/_raw.pyi)。
+`_In_` 和 `_Out_` 开头的类型别名完整定义见 [GitHub 上的 `_raw.pyi`](https://github.com/Azusa-mikan/MaidBox/blob/main/telebox/_raw.pyi)。
 
 <table class="raw-requests">
   <thead><tr><th>请求</th><th>参数和返回类型</th></tr></thead>

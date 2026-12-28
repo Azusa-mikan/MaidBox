@@ -31,7 +31,7 @@ MaidBox 由两个进程和一层事件作用域组成。
   </div>
 
   <div class="mb-node mb-node-py">
-    <div class="mb-node-title">runtime.pyz（Python 子进程）</div>
+    <div class="mb-node-title">python -m telebox（Python 子进程）</div>
     <div class="mb-node-sub"><code>maidbox_plugins/*.py</code></div>
     <ul>
       <li>执行 <code>@command</code> / <code>@listen</code></li>
