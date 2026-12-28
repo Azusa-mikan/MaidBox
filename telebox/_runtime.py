@@ -19,7 +19,7 @@ from ._wire import FrameTooLarge, Wire, WireError, encode
 
 RUNTIME_VERSION = "0.1.1"
 PROTOCOL_VERSION = 1
-STARTUP_TIMEOUT = 30
+STARTUP_TIMEOUT = 300
 CALL_TIMEOUT = 30
 LOG = logging.getLogger(__name__)
 
@@ -122,7 +122,7 @@ class Runtime:
                     LOG.exception("Runtime startup failed")
                     raise StartupError("STARTUP_FAILED", "Could not load the plugin directory or encode ready") from error
                 if loop.time() >= deadline:
-                    raise StartupError("STARTUP_TIMEOUT", "Plugin loading exceeded 30 seconds")
+                    raise StartupError("STARTUP_TIMEOUT", f"Plugin loading exceeded {STARTUP_TIMEOUT} seconds")
                 self._check_handshake_input()
                 # Once writing ready starts, never write another handshake frame on this connection.
                 try:

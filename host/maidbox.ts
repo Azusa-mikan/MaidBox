@@ -193,7 +193,7 @@ export class MaidBox extends Plugin {
 
   private help(): string {
     const cmd = managementCommand();
-    return [`${cmd} install — 安装或更新桥接运行时`, `${cmd} status — 查看运行状态`,
+    return [`${cmd} install — 安装或更新运行时并准备虚拟环境`, `${cmd} status — 查看运行状态`,
       `${cmd} reload — 只重载 Python`, `${cmd} uninstall — 仅卸载桥接运行时`].join("\n");
   }
 
@@ -240,6 +240,7 @@ export class MaidBox extends Plugin {
     switch (result) {
       case "installed": await this.respond(msg, `已安装 Python 运行时。执行 ${native} 注册命令。`); break;
       case "updated": await this.respond(msg, `已更新 Python 运行时。执行 ${bridge} reload 启用；首次注册命令请执行 ${native}。`); break;
+      case "venv": await this.respond(msg, `已创建 Python 虚拟环境。执行 ${native} 注册命令。`); break;
       case "unchanged": await this.respond(msg, `配套 Python 运行时已安装。首次注册命令请执行 ${native}。`); break;
       case "removed": await this.respond(msg, `已卸载 Python 运行时，保留插件及环境。执行 ${native} 可移除旧命令入口。`); break;
       case "missing": await this.respond(msg, "MaidBox 尚未安装。"); break;
@@ -340,7 +341,7 @@ export class MaidBox extends Plugin {
     if (problem?.stage === "目录") summary.push("请检查运行时和插件目录的读写权限，再重载。");
     if (disk === "invalid" || problem?.stage === "启动握手" && /不匹配/.test(problem.reason)) summary.push(`重新放置配套制品或执行 ${bridge} install。`);
     else if (state === "未安装") summary.push(`执行 ${bridge} install。`);
-    else if (problem?.stage === "解释器") summary.push("请设置 MAIDBOX_PYTHON 为 Python 3.13+ 的绝对路径，或准备 .venv/bin/python 后重载。");
+    else if (problem?.stage === "解释器") summary.push(`请执行 ${bridge} install 自动创建 maidbox/.venv，或设置 MAIDBOX_PYTHON 为 Python 3.13+ 的绝对路径后重载。`);
     else if (state === "已停止" && !controller?.retryAt) summary.push(`首次注册命令请执行 ${prefix()}reload。`);
     else if (state === "无响应") summary.push(`可执行 ${bridge} reload 手动恢复。`);
     return summary.join("\n");

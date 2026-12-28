@@ -14,7 +14,7 @@ export const TOTAL_SLOTS = 16;
 export const NON_COMMAND_SLOTS = 12;
 export const EVENT_MS = 60_000;
 export const PROBE_MS = 2_000;
-export const READY_MS = 30_000;
+export const READY_MS = 300_000;
 export type Kind = "command" | "message" | "cron";
 export type Request =
   | { kind: "command"; command: string; args: string; msg: Api.Message; trigger?: Api.Message; rewritten: boolean }
