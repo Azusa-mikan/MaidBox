@@ -76,6 +76,21 @@ async def recent(msg: Message):
 
 发送、编辑、回复和媒体说明默认使用**纯文本**。要解析 HTML，显式传 `parse_mode="html"`，并先转义动态插入的文本。要复制已有格式，原样传 `text` 和 `entities=`，不要同时传 `parse_mode`。
 
+例如，回复一条带格式的消息并运行下面的 `.repeat`，可以把那条消息的文字和格式复制到命令消息里：
+
+```python
+from telebox import Message, command
+
+
+@command("repeat")
+async def repeat(msg: Message):
+    target = await msg.get_reply_message()
+    if target is None or not target.text:
+        await msg.edit("请回复一条带文字的消息")
+        return
+    await msg.edit(target.text, entities=target.entities)
+```
+
 `MessageEntity.offset` 和 `length` 按 **UTF-16 代码单元**计算，不是 Python 字符下标：`A😀B` 的 `B` 在偏移 3。提取实体文字用 `msg.entity_text(entity)`；修改正文后不要直接复用旧坐标。
 
 `download()` 的结果只在当前事件内可用。需要保留时，处理函数返回前复制到自己的目录。`send_photo()` 和 `send_file()` 接收可读的本地文件路径，不接收 URL；MaidBox 不删除上传源文件。

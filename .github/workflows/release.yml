@@ -1,4 +1,4 @@
-name: Release runtime
+name: Release MaidBox
 
 on:
   push:
@@ -15,10 +15,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Build and check runtime
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: npm ci
+      - name: Build and check release assets
         shell: bash
         run: |
           version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
@@ -27,14 +32,14 @@ jobs:
             exit 1
           fi
 
-          mkdir -p dist
-          python -I tools/build-runtime.py dist/runtime.pyz "$version"
+          npm run build -- --release-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME" --python python
           plugins=$(mktemp -d)
           printf '%s\n' 'from telebox import command' '@command("hello")' 'async def hello(msg): pass' > "$plugins/hello.py"
           python -I dist/runtime.pyz --scan "$plugins" | python -c 'import json, sys; scan = json.load(sys.stdin); assert [item["name"] for item in scan["commands"]] == ["hello"] and not scan["failures"], scan'
-      - name: Publish runtime.pyz
+      - name: Publish release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/runtime.pyz --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "MaidBox $GITHUB_REF_NAME" --notes 'Python 运行时，需配合同版本构建的 maidbox.ts。'
+          gh release create "$GITHUB_REF_NAME" dist/maidbox.ts dist/runtime.pyz dist/telebox_stubs-*.whl \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "MaidBox $GITHUB_REF_NAME" \
+            --notes '将 maidbox.ts 放入 TeleBox 的 plugins/，在 Telegram 中执行 .reload，再执行 .maid install。离线可以另下载同版 runtime.pyz。详见[快速开始](https://github.com/Azusa-mikan/MaidBox/blob/main/guide/quick-start.md)。'

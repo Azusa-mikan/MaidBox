@@ -4,27 +4,19 @@
 
 ## 安装 MaidBox
 
-你需要一套已经可以登录并执行命令的 **TeleBox 主版（Teleproto）**，以及 Linux 上的 **Python 3.13 或更新版本**。准备同一版的 `maidbox.ts` 和 `runtime.pyz`。如果手里只有源码，先按[构建产物](/guide/build)生成这两个文件。
+需要一套已能登录并执行命令的 [TeleBox 主版](https://github.com/TeleBoxOrg/TeleBox)（Teleproto），以及 Linux 上的 **Python 3.13 或更新版本**。
 
-以下假设产物放在当前目录的 `dist/`。把 `TELEBOX_ROOT` 换成你的 TeleBox 路径，`python3.13` 换成你实际使用的 Python 命令：
+1. 从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。不用下载源码或提前下载 `runtime.pyz`。
+2. 在实际的 TeleBox 根目录运行 `python3.13 -m venv maidbox/.venv`。如果你的解释器命令不同，换成实际使用的 Python。
+3. 用运行 TeleBox 的账号发送 `.reload`，再发 `.maid install`。看到运行时安装成功，就可以写第一个插件了。
 
-```sh
-TELEBOX_ROOT="$HOME/TeleBox"
-mkdir -p "$TELEBOX_ROOT/plugins" "$TELEBOX_ROOT/maidbox" "$TELEBOX_ROOT/maidbox_plugins"
-python3.13 -m venv "$TELEBOX_ROOT/maidbox/.venv"
-cp dist/maidbox.ts "$TELEBOX_ROOT/plugins/maidbox.ts"
-cp dist/runtime.pyz "$TELEBOX_ROOT/maidbox/runtime.pyz"
-```
+**已有合适的 Python 环境？** 跳过第 2 步，在启动 TeleBox 的环境里设置 `MAIDBOX_PYTHON`，值为解释器的绝对路径，例如 `/opt/my-env/bin/python`。插件依赖装进这个环境；MaidBox 不会代装。
 
-已有 Python 环境？跳过创建 `.venv`，在**启动 TeleBox 的进程环境**里将 `MAIDBOX_PYTHON` 设为解释器的绝对路径，例如 `/opt/my-env/bin/python`。未设置时，MaidBox 只找 `maidbox/.venv/bin/python`，不会改用系统 Python。插件依赖要装进这个解释器使用的环境。
-
-::: tip 从发布地址下载
-如果 `maidbox.ts` 配置了可访问的 HTTPS 发布地址，可以不手动复制 `runtime.pyz`。先执行 TeleBox 的 `.reload`，再由账号本人执行 `.maid install`。本地构建的文件按上面的离线步骤安装即可。
-:::
+**离线安装：** 从同一个 Release 下载 `maidbox.ts` 和 `runtime.pyz`。准备好 Python 环境后，把两份文件分别放到 `TeleBox/plugins/maidbox.ts` 和 `TeleBox/maidbox/runtime.pyz`，运行 `.reload` 即可，不必发 `.maid install`。
 
 ## 发送 `.hello 小明`
 
-将下面的代码保存为 `TeleBox/maidbox_plugins/hello.py`：
+只安装信任的 Python 插件；它们以 TeleBox 的用户权限运行。将下面的代码保存为 `TeleBox/maidbox_plugins/hello.py`：
 
 ```python
 from telebox import Message, command
@@ -54,12 +46,12 @@ async def hello(msg: Message):
 
 ## 在编辑器里补全类型
 
-把同版存根包安装到 **PyCharm 项目使用的解释器**：
+打开下载 `maidbox.ts` 时用的同一个 [Release](https://github.com/Azusa-mikan/MaidBox/releases)，下载 `telebox_stubs-*.whl`。在下载目录，用 **PyCharm 项目使用的解释器**安装它，例如：
 
 ```sh
-python -m pip install ./dist/telebox_stubs-0.1.0-py3-none-any.whl
+python -m pip install ./telebox_stubs-0.1.1-py3-none-any.whl
 ```
 
 代码仍然写 `from telebox import Message, command`。这个 wheel 只提供类型提示，真正运行插件的是 `runtime.pyz`，不需要把 wheel 装进 TeleBox 的运行环境。
 
-接下来可以[迁移一个熟悉的插件](/guide/migrate)，或继续看[命令、监听器和定时任务](/guide/plugins)。
+接下来可以[迁移一个熟悉的插件](./migrate.md)，或继续看[命令、监听器和定时任务](./plugins.md)。

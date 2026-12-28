@@ -1,3 +1,7 @@
+<script setup>
+import { data as requests } from './raw-requests.data.ts'
+</script>
+
 # Raw API
 
 高级 SDK 没有封装的功能，可以用 `raw.functions` 构造请求，再交给 `await client.invoke()`。例如查询当前群在线人数：
@@ -47,8 +51,23 @@ async def raw_quote(msg: Message):
 
 结果里的消息、用户和对话仍然是 [SDK 代理](/reference/sdk)，可以在当前事件内继续操作。普通 TL 数据用有类型的 Python 对象表示。实际业务只需要按 ID 取单条消息时，用 `client.get_messages()` 更直接。
 
-## 怎么知道哪些请求能用？
+## 支持的请求
 
-安装[同版类型存根](/guide/quick-start#在编辑器里补全类型)，在 PyCharm 展开 `raw.functions` 和 `raw.types`，查看实际开放的构造器、字段和返回类型。Raw API 只开放所列出的请求，不能照搬任意 Telegram 方法名或不在签名里的字段。
+下表列出可以传给 `client.invoke()` 的请求。请求名前加 `raw.functions.`，例如 `messages.GetOnlines` 写成 `raw.functions.messages.GetOnlines(peer=...)`。参数按关键字传入，带 `= ...` 的可以省略。`_In_` 和 `_Out_` 开头的是类型别名，完整定义见 [GitHub 上的类型存根](https://github.com/Azusa-mikan/MaidBox/blob/main/stubs/telebox-stubs/_raw.pyi)。
+
+<table class="raw-requests">
+  <thead><tr><th>请求</th><th>参数和返回类型</th></tr></thead>
+  <tbody>
+    <tr v-for="request in requests" :key="request.name">
+      <td><code>{{ request.name }}</code></td>
+      <td><code>{{ request.parameters || '无参数' }}</code><br>返回 <code>{{ request.result }}</code></td>
+    </tr>
+  </tbody>
+</table>
 
 本地参数不合规时先修正参数；Telegram 拒绝请求时捕获 `TelegramError`。结果过大时会报 `RESULT_TOO_LARGE`，有分页参数就按页取。和普通 SDK 方法一样，超时不代表写操作没有生效。
+
+<style>
+.raw-requests td { vertical-align: top; }
+.raw-requests code { overflow-wrap: anywhere; }
+</style>

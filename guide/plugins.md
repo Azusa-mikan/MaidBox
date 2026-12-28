@@ -4,20 +4,15 @@
 
 ## 命令：处理一条明确的请求
 
-将示例保存为 `TeleBox/maidbox_plugins/repeat.py`。发 `.reload` 注册后，回复一条带格式的消息并发送 `.repeat`：
+将示例保存为 `TeleBox/maidbox_plugins/ping.py`。发 `.reload` 注册后，发送 `.ping`，这条消息会变成 `pong`：
 
 ```python
 from telebox import Message, command
 
 
-@command("repeat")
-async def repeat(msg: Message):
-    """复述被回复的消息，保留文本格式。"""
-    target = await msg.get_reply_message()
-    if target is None or not target.text:
-        await msg.edit("请回复一条带文字的消息")
-        return
-    await msg.edit(target.text, entities=target.entities)
+@command("ping")
+async def ping(msg: Message):
+    await msg.edit("pong")
 ```
 
 命令名取自装饰器里的字符串，与文件名或函数名无关。只用小写字母、数字、下划线，别占用 `maid`。命令前缀、别名和 sudo 路由由 TeleBox 处理。sudo 代执行时，`msg` 是代发的消息，`msg.trigger` 才是原始发起消息；普通命令的 `msg.trigger` 为 `None`。

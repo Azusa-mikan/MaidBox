@@ -14,10 +14,9 @@ const { values } = parseArgs({ options: {
   'release-base': { type: 'string' },
   python: { type: 'string', default: 'python3' },
 } });
-if (!values['telebox-root'] || !values['release-base']) {
-  throw new Error('Usage: npm run build -- --telebox-root PATH --release-base HTTPS_URL [--python PYTHON]');
+if (!values['release-base']) {
+  throw new Error('Usage: npm run build -- --release-base HTTPS_URL [--telebox-root PATH] [--python PYTHON]');
 }
-const telebox = resolve(values['telebox-root']);
 const releaseUrl = new URL(values['release-base']);
 if (releaseUrl.protocol !== 'https:' || releaseUrl.username || releaseUrl.password ||
     /[?#]/u.test(releaseUrl.href)) {
@@ -38,7 +37,7 @@ with open('pyproject.toml', 'rb') as file:
     print(json.dumps(tomllib.load(file)['project']))
 `], { cwd: root, encoding: 'utf8' }));
 
-await generate(telebox, python);
+if (values['telebox-root']) await generate(resolve(values['telebox-root']), python);
 mkdirSync(join(root, 'build'), { recursive: true });
 const work = mkdtempSync(join(root, 'build', 'release-'));
 try {

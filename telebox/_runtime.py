@@ -17,7 +17,7 @@ from ._registry import PluginModules, Registry
 from ._scan import HEALTH_COMMAND, scan, validate_manifest
 from ._wire import FrameTooLarge, Wire, WireError, encode
 
-RUNTIME_VERSION = "0.1.0"
+RUNTIME_VERSION = "0.1.1"
 PROTOCOL_VERSION = 1
 STARTUP_TIMEOUT = 30
 CALL_TIMEOUT = 30
