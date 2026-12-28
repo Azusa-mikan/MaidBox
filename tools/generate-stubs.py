@@ -35,11 +35,12 @@ def public_sdk():
             members.append(ast.unparse(node))
     exports = ast.parse((ROOT / 'telebox/__init__.py').read_text(encoding='utf-8'))
     public = next(ast.literal_eval(node.value) for node in exports.body if isinstance(node, ast.Assign))
+    public.append('ME_ID')
     header = '''from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from functools import cached_property
 from os import PathLike
-from typing import Literal, TypeVar
+from typing import Final, Literal, TypeVar
 from . import _raw as raw
 from ._raw import Request
 
@@ -59,6 +60,7 @@ def listen() -> Callable[[_Handler], _Handler]: ...
 def cron(expression: str) -> Callable[[_Task], _Task]: ...
 def pip_install(*packages: str) -> None: ...
 
+ME_ID: Final[int]
 client: Client
 '''
     return header + '\n\n'.join(members) + footer + f'\n__all__ = {public!r}\n'

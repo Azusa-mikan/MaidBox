@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from functools import cached_property
 from os import PathLike
-from typing import Literal, TypeVar
+from typing import Final, Literal, TypeVar
 from . import _raw as raw
 from ._raw import Request
 
@@ -200,6 +200,7 @@ def listen() -> Callable[[_Handler], _Handler]: ...
 def cron(expression: str) -> Callable[[_Task], _Task]: ...
 def pip_install(*packages: str) -> None: ...
 
+ME_ID: Final[int]
 client: Client
 
-__all__ = ['Channel', 'Chat', 'ChatId', 'ChatSummary', 'Client', 'Entity', 'ForwardHeader', 'Media', 'Message', 'MessageEntity', 'ParseMode', 'ReplyHeader', 'TelegramError', 'User', 'client', 'command', 'cron', 'listen', 'pip_install', 'raw']
+__all__ = ['Channel', 'Chat', 'ChatId', 'ChatSummary', 'Client', 'Entity', 'ForwardHeader', 'Media', 'Message', 'MessageEntity', 'ParseMode', 'ReplyHeader', 'TelegramError', 'User', 'client', 'command', 'cron', 'listen', 'pip_install', 'raw', 'ME_ID']

@@ -33,7 +33,7 @@
 
 ```sh
 uv venv --offline --python 3.13 maidbox/.venv
-uv pip install --no-index --python maidbox/.venv/bin/python ./maidbox-0.3.0-py3-none-any.whl
+uv pip install --no-index --python maidbox/.venv/bin/python ./maidbox-0.3.1-py3-none-any.whl
 ```
 
 将文件名换成实际下载的版本。使用自定义解释器时把 `--python` 后的路径换成 `MAIDBOX_PYTHON` 指定的路径。安装后发送 `.reload`。
@@ -79,12 +79,12 @@ TeleBox/
 ```text
 MaidBox 运行状态
 状态：运行中
-版本：0.3.0
+版本：0.3.1
 PID：12345，运行时间：12 秒
 内存占用 (RSS)：32.4 MiB
 Python：3.13.14
 解释器：/path/to/TeleBox/maidbox/.venv/bin/python
-运行时：maidbox==0.3.0
+运行时：maidbox==0.3.1
 插件目录：/path/to/TeleBox/maidbox_plugins
 加载成功：1，失败：0
 原生已注册：1，可用命令：1，消息监听器：0，定时任务：0

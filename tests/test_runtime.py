@@ -184,6 +184,12 @@ class RuntimeTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await self.receive())
         self.assertFalse(marker.exists())
 
+    async def test_invalid_account_id_rejected_before_import(self):
+        self.process = asyncio.create_task(self.runtime.serve(self.root))
+        await self.send({"type": "init", "protocol_version": 1, "scan": EMPTY, "me_id": "-123"})
+        rejected = await self.receive()
+        self.assertEqual((rejected["type"], rejected["error"]["code"]), ("startup_error", "INVALID_HANDSHAKE"))
+
     async def test_pipelined_handshake_is_rejected_before_import(self):
         marker = self.root / "marker"
         plugin(self.root, "marker.py", f"from pathlib import Path\nPath({str(marker)!r}).touch()\n")
@@ -300,8 +306,8 @@ class RuntimeModuleTest(unittest.TestCase):
             plugins = Path(directory) / "plugins"
             plugins.mkdir()
             plugin(plugins, "hello.py", '''
-                from telebox import command
-                print("plugin import log")
+                from telebox import ME_ID, command
+                print("plugin import log", ME_ID + 1)
                 @command("hello")
                 async def hello(msg): pass
             ''')
@@ -319,7 +325,8 @@ class RuntimeModuleTest(unittest.TestCase):
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
                     try:
                         guest.close()
-                        host.sendall(encode({"type": "init", "protocol_version": 1, "scan": manifest}))
+                        host.sendall(encode({"type": "init", "protocol_version": 1, "scan": manifest,
+                                             "me_id": "9007199254740993"}))
                         with host.makefile("rb") as stream:
                             size, = HEADER.unpack(stream.read(HEADER.size))
                             ready = json.loads(stream.read(size))
@@ -327,7 +334,7 @@ class RuntimeModuleTest(unittest.TestCase):
                         host.shutdown(socket.SHUT_RDWR)
                         stdout, stderr = child.communicate(timeout=5)
                         self.assertEqual(child.returncode, 0, stderr)
-                        self.assertEqual(stdout.decode().strip(), "plugin import log")
+                        self.assertEqual(stdout.decode().strip(), "plugin import log 9007199254740994")
                     finally:
                         if child.returncode is None:
                             child.kill()

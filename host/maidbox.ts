@@ -101,7 +101,8 @@ export class MaidBox extends Plugin {
     const supervisor = this.supervisor = new Supervisor(this.files, {
       valid,
       spawn: (report, callbacks) => {
-        const client = tryGetCurrentRuntime()?.client as TelegramClient | undefined;
+        const runtime = tryGetCurrentRuntime();
+        const client = runtime?.client as TelegramClient | undefined;
         if (!client || !valid()) throw new SetupError("启动", "TeleBox 当前客户端不可用", false);
         const child = spawn(this.files.python, ["-IBu", "-m", "telebox", this.files.plugins], {
           cwd: this.files.root,
@@ -109,7 +110,7 @@ export class MaidBox extends Plugin {
         });
         // Track exit without leaving one permanent TeleBox disposable per local reload.
         const worker = new Worker(child, {
-          ...callbacks, log, report, client, api, tmp: this.files.tmp, version,
+          ...callbacks, log, report, client, meId: runtime?.meId, api, tmp: this.files.tmp, version,
         });
         context.lifecycle.trackTask(worker.exit, { label: "maidbox:child" });
         return worker;

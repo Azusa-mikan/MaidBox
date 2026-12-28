@@ -57,6 +57,7 @@ export interface WorkerOptions {
   report: ScanReport;
   version: string;
   client: TelegramClient;
+  meId?: string;
   api: Pick<typeof HostApi, "snapshotMessage" | "handleCall">;
   onFault(worker: Worker, error: Error): void;
   onExit(worker: Worker): void;
@@ -148,7 +149,9 @@ export class Worker {
       this.transport.close(new WireError("READY_TIMEOUT", "等待 Python ready 超过 30 秒"));
     }, READY_MS);
     try {
-      this.initTicket = this.transport.send({ type: "init", protocol_version: PROTOCOL_VERSION, scan: this.scan.scan }, "handshake");
+      this.initTicket = this.transport.send({
+        type: "init", protocol_version: PROTOCOL_VERSION, me_id: options.meId, scan: this.scan.scan,
+      }, "handshake");
     } catch (error) { this.transport.close(error as Error); }
   }
 

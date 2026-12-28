@@ -4,6 +4,8 @@
 
 ## 自动发布（GitHub Releases + PyPI）
 
+在 `0.x` 阶段，修复问题、小功能、新增常量和兼容的 SDK 补充只升补丁号（如 `0.3.0` → `0.3.1`）。重大功能、架构调整或破坏性 API 变更才升次版本号。
+
 首次发布前，在 [PyPI Publishing](https://pypi.org/manage/account/publishing/) 添加 GitHub Pending Publisher：项目 `maidbox`，所有者 `Azusa-mikan`，仓库 `MaidBox`，工作流 `release.yml`，Environment 留空。
 
 推送与 `package.json` 和 `pyproject.toml` 版本匹配的 `v<版本>` 标签后，GitHub Actions（`.github/workflows/release.yml`）会：

@@ -260,7 +260,7 @@ test("pre-ready traffic closes the connection; a real extra fd is bidirectional"
       while (data.length >= 4 && data.length >= 4 + data.readUInt32BE()) {
         const n = data.readUInt32BE() + 4;
         const frame = JSON.parse(data.subarray(4, n)); data = data.subarray(n);
-        if (frame.type === 'init' && frame.protocol_version !== 1) process.exit(2);
+        if (frame.type === 'init' && (frame.protocol_version !== 1 || frame.me_id !== '9007199254740993')) process.exit(2);
         const response = Buffer.from(JSON.stringify(frame.type === 'init' ? ${JSON.stringify(ready)} :
           frame.type === 'ping' ? {type: 'pong', id: frame.id, rss_bytes: 3, active_tasks: 0, pending_calls: 0} :
           {type: 'result', id: frame.id, ok: true, value: 'ok'}));
@@ -269,7 +269,7 @@ test("pre-ready traffic closes the connection; a real extra fd is bidirectional"
       }
     });
   `], { stdio: ["ignore", "ignore", "inherit", "pipe"] });
-  const worker = new Worker(child, workerOptions(tmpdir()));
+  const worker = new Worker(child, workerOptions(tmpdir(), { meId: "9007199254740993" }));
   t.after(() => worker.stop().then(() => {}));
   await worker.ready;
   assert.equal((await worker.probe()).ok, true);

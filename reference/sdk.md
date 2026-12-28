@@ -3,10 +3,12 @@
 ```python
 from telebox import (
     Channel, Chat, ChatSummary, Client, Entity, ForwardHeader,
-    Media, Message, MessageEntity, ReplyHeader, TelegramError,
+    ME_ID, Media, Message, MessageEntity, ReplyHeader, TelegramError,
     User, client, command, cron, listen, pip_install, raw,
 )
 ```
+
+`ME_ID` 是 TeleBox 当前登录账号的用户 ID（`int`），与消息发送者和 `sudo` 发起人无关。插件文件顶层即可 `from telebox import ME_ID`，例如用 `await client.send_message(ME_ID, "提醒")` 发到收藏夹。脱离 TeleBox 运行或宿主未提供账号 ID 时，该常量不可导入。
 
 `Message` 在收到时带有一份**本地快照**：读取属性不发网络请求；调用异步方法才会通过 IPC 走 Telegram。调用 `edit()` 成功后，原来的 `msg.text` **不会**自动变成新文本。
 

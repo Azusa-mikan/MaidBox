@@ -14,6 +14,7 @@ from importlib.metadata import version
 from itertools import count
 from pathlib import Path
 
+import telebox
 from ._context import EventContext, TelegramError, current_event
 from ._registry import PluginModules, Registry
 from ._scan import HEALTH_COMMAND, scan, validate_manifest
@@ -112,6 +113,14 @@ class Runtime:
                 try:
                     if not directory.is_dir():
                         raise NotADirectoryError(directory)
+                    if "me_id" in frame:
+                        me_id = frame["me_id"]
+                        if not isinstance(me_id, str) or not re.fullmatch(r"[1-9][0-9]{0,18}", me_id) or int(me_id) >= 1 << 63:
+                            raise StartupError("INVALID_HANDSHAKE", "Invalid account ID")
+                        telebox.ME_ID = int(me_id)
+                        stack.callback(delattr, telebox, "ME_ID")
+                        telebox.__all__.append("ME_ID")
+                        stack.callback(telebox.__all__.remove, "ME_ID")
                     modules = stack.enter_context(PluginModules(directory, manifest["files"]))
                     self.registry = Registry(modules, manifest)
                     ready = encode({
