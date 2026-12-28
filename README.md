@@ -1,18 +1,19 @@
 # MaidBox
 
-在 Linux 上用熟悉的 Pyrogram 写法编写 [TeleBox](https://github.com/TeleBoxOrg/TeleBox)（Teleproto 版）插件。TeleBox 管理 Telegram 连接；你只写 Python 处理函数。
+在 Linux 上用熟悉的 Python（类 Pyrogram）写法编写 [TeleBox](https://github.com/TeleBoxOrg/TeleBox)（Teleproto 版）插件。TeleBox 管理 Telegram 连接与命令路由；你只需要编写 `.py` 处理函数。
 
 ## 安装
 
-需要已经能登录并执行命令的 TeleBox 主版，以及 Python 3.13 或更新版本。不用克隆 MaidBox 仓库，也不用构建。
+需要一套运行在 Linux 上、已经能登录并执行命令的 TeleBox 主版。
 
 1. 从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
-2. 在实际的 TeleBox 根目录运行 `python3.13 -m venv maidbox/.venv`。已有 Python 3.13+ 环境？按[快速开始](guide/quick-start.md#安装-maidbox)设置 `MAIDBOX_PYTHON`。
-3. 用运行 TeleBox 的账号发送 `.reload`，再发 `.maid install`。MaidBox 会下载并校验配套的 Python 运行时。
+2. 用运行 TeleBox 的账号发送 `.reload`，再发 `.maid install`。
 
-## 写第一个插件
+`.maid install` 会自动下载校验配套的 `runtime.pyz`；未设置 `MAIDBOX_PYTHON` 且 `maidbox/.venv` 缺失时，会调用 `uv` 自动创建 Python 3.13+ 虚拟环境（没有 `uv` 也会临时下载官方单二进制，用完即删）。
 
-把下面的代码保存为 `TeleBox/maidbox_plugins/hello.py`。发送 `.reload` 注册命令，再发 `.hello 小明`，这条消息会变成「你好，小明！」。
+## 第一个插件
+
+把下面的代码保存为 `TeleBox/maidbox_plugins/hello.py`，发送 `.reload` 注册命令，再发 `.hello 小明`，这条消息会变成「你好，小明！」：
 
 ```python
 from telebox import Message, command
@@ -23,4 +24,10 @@ async def hello(msg: Message):
     await msg.edit(f"你好，{msg.args or '世界'}！")
 ```
 
-[快速开始（含离线安装）](guide/quick-start.md) · [从 PagerMaid-Pyro 迁移](guide/migrate.md) · [SDK 参考](reference/sdk.md) · [构建与发布](guide/build.md)
+## 文档
+
+- [快速开始](guide/quick-start.md) — 安装、`.maid status` 示例输出、离线安装与类型补全
+- [工作原理](guide/concepts.md) — 双进程架构、重载区别与事件作用域
+- [从 PagerMaid-Pyro 迁移](guide/migrate.md) — `punyencode` 对照与常见写法差异
+- [常用示例](guide/recipes.md) — 装第三方库、HTML 转义、下载媒体、定时编辑旧消息、错误处理
+- [SDK 参考](reference/sdk.md) · [Raw API](reference/raw-api.md) · [管理和排障](guide/troubleshooting.md) · [构建与发布](CONTRIBUTING.md)

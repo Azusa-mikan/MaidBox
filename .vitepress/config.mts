@@ -4,10 +4,11 @@ export default defineConfig({
   lang: 'zh-CN',
   title: 'MaidBox',
   description: '用熟悉的 Pyrogram 写法，写 TeleBox 插件',
-  srcExclude: ['README.md'],
+  srcExclude: ['README.md', 'CONTRIBUTING.md'],
   themeConfig: {
     nav: [
       { text: '快速开始', link: '/guide/quick-start' },
+      { text: '工作原理', link: '/guide/concepts' },
       { text: '插件开发', link: '/guide/plugins' },
       { text: 'SDK 参考', link: '/reference/sdk' },
     ],
@@ -16,6 +17,7 @@ export default defineConfig({
         text: '开始使用',
         items: [
           { text: '快速开始', link: '/guide/quick-start' },
+          { text: '工作原理', link: '/guide/concepts' },
           { text: '从 PagerMaid-Pyro 迁移', link: '/guide/migrate' },
         ],
       },
@@ -23,6 +25,7 @@ export default defineConfig({
         text: '插件开发',
         items: [
           { text: '命令、监听器和定时任务', link: '/guide/plugins' },
+          { text: '常用示例', link: '/guide/recipes' },
           { text: 'SDK 参考', link: '/reference/sdk' },
           { text: 'Raw API', link: '/reference/raw-api' },
         ],
@@ -31,7 +34,6 @@ export default defineConfig({
         text: '维护',
         items: [
           { text: '管理和排障', link: '/guide/troubleshooting' },
-          { text: '构建与发布', link: '/guide/build' },
         ],
       },
     ],

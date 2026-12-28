@@ -1,59 +1,86 @@
 # SDK 参考
 
 ```python
-from telebox import Message, User, client
+from telebox import (
+    Channel, Chat, ChatSummary, Client, Entity, ForwardHeader,
+    Media, Message, MessageEntity, ReplyHeader, TelegramError,
+    User, client, command, cron, listen, pip_install, raw,
+)
 ```
 
-插件收到的 `Message` 带着一份本地快照。读取 `msg.text`、`msg.chat.id`、`sender.first_name` 不发请求；需要取回复原文、查用户或编辑消息时，才调用异步方法。编辑成功不会把原来的 `msg.text` 改成新文本。
+`Message` 在收到时带有一份**本地快照**：读取属性不发网络请求；调用异步方法才会通过 IPC 走 Telegram。调用 `edit()` 成功后，原来的 `msg.text` **不会**自动变成新文本。
 
-## 消息和实体字段
+## 装饰器与顶层函数
 
-| 字段 | 值 |
+| 签名 | 说明 |
 | --- | --- |
-| `id`、`chat_id`、`sender_id` | 整数 ID；发送者未知时 `sender_id` 为 `None` |
-| `chat.id`、`chat.type` | 本地对话摘要；`chat.id` 与 `chat_id` 相同，`type` 是 `user`、`chat` 或 `channel` |
-| `text`、`entities` | 原始正文或媒体说明及其格式实体；缺失时分别为空字符串和空列表 |
-| `from_user`、`sender_chat` | 快照里已有的发送者实体；未知时为 `None`，不自动查询 |
-| `reply_to_message_id`、`reply_to`、`fwd_from` | 回复目标 ID、回复头、转发来源；缺失时为 `None` |
-| `media`、`photo`、`document` | 媒体描述；没有对应媒体时为 `None` |
-| `date`、`edit_date` | 发送、编辑时间，单位是 Unix 秒；未编辑时 `edit_date` 为 `None` |
-| `is_private`、`is_group`、`is_channel`、`out` | 会话类别和发送方向；群组和频道标志不要求互斥 |
-| `grouped_id`、`via_bot_id` | 媒体组和 Inline Bot ID；缺失时为 `None` |
-| `command`、`args`、`trigger` | 命令名、参数原文、sudo 的原始触发消息；非命令时 `command` 为 `None`、`args` 为空 |
+| `@command(name: str)` | 注册命令处理函数 `async def handler(msg: Message)`。`name` 需匹配 `[a-z0-9_]+`，不可为 `maid` 或 `__maidbox_health`；函数 docstring 会作为命令说明 |
+| `@listen()` | 注册来信监听函数 `async def handler(msg: Message)`。仅接收他人发来的新消息，不接收自身消息与编辑事件 |
+| `@cron(expression: str)` | 注册无参定时任务 `async def task()`。表达式沿用宿主 `cronManager`，按 TeleBox 进程时区执行 |
+| `pip_install(*packages: str) -> None` | 同步安装第三方包到当前 Python 环境（`sys.executable`）。不含版本约束且已安装的包名直接跳过；无 `pip` 但有 `uv` 时回退 `uv pip install`；失败抛 `RuntimeError`，单次超时 240 秒 |
 
-`User`、`Chat`、`Channel` 都有 `type`、`id`、`display_name` 和 `username`。用户另有 `first_name`、`last_name`，群和频道另有 `title`。发送者可能是频道，读取用户名之前先判断类型。向某个对话发消息时，优先传 `msg.chat.id` 或实体代理；不要用频道实体的原始 `id` 代替带标记的对话 ID。
+## `Message` 字段
 
-## 消息方法
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | `int` | 消息 ID |
+| `chat_id` | `int` | 所属对话 ID（带标记，与 `chat.id` 相同） |
+| `chat` | `ChatSummary` | 本地对话摘要（`.id` 和 `.type`） |
+| `sender_id` | `int \| None` | 发送者 ID，未知时为 `None` |
+| `from_user` | `User \| None` | 快照里已有的用户发送者；未知或发送者是群/频道时为 `None`，不自动查询 |
+| `sender_chat` | `Chat \| Channel \| None` | 快照里已有的群/频道发送者；未知或发送者是用户时为 `None` |
+| `text` | `str` | 正文或媒体说明；没有文字时为空字符串 `""` |
+| `entities` | `list[MessageEntity]` | 格式实体列表；没有时为 `[]` |
+| `date` | `int` | 发送时间（Unix 秒） |
+| `edit_date` | `int \| None` | 最后编辑时间（Unix 秒）；未编辑时为 `None` |
+| `is_private` | `bool` | 是否私聊 |
+| `is_group` | `bool` | 是否群组（注意群组与频道标志不强制互斥） |
+| `is_channel` | `bool` | 是否频道 |
+| `out` | `bool` | 是否自己发出的消息 |
+| `reply_to_message_id` | `int \| None` | 被回复消息 ID；非回复时为 `None` |
+| `reply_to` | `ReplyHeader \| None` | 完整回复头 |
+| `fwd_from` | `ForwardHeader \| None` | 转发来源信息 |
+| `media` | `Media \| None` | 任意媒体摘要 |
+| `photo` | `Media \| None` | 当 `media.type == "photo"` 时等同 `media`，否则 `None` |
+| `document` | `Media \| None` | 当 `media.type == "document"` 时等同 `media`，否则 `None` |
+| `grouped_id` | `int \| None` | 媒体组（相册）ID |
+| `via_bot_id` | `int \| None` | 通过哪个 Inline Bot 发送 |
+| `command` | `str \| None` | 触发的命令名；非命令事件为 `None` |
+| `args` | `str` | 命令后的原始参数字符串（保留换行）；非命令或无参数时为 `""` |
+| `trigger` | `Message \| None` | `sudo` 代执行时的原始触发消息；本人直接执行或非命令时为 `None` |
+| `client` | `Client` | 与模块级 `client` 是同一个对象 |
 
-| 调用 | 返回值 |
-| --- | --- |
-| `await msg.edit(text)` | `None`；编辑这条消息 |
-| `await msg.reply(text)` | 新发送的 `Message` |
-| `await msg.delete()` | `None`；删除这条消息 |
-| `await msg.react(emoji)` | `None`；给这条消息加回应 |
-| `await msg.get_reply_message()` | 被回复的 `Message`；没有回复或目标已不存在时为 `None` |
-| `await msg.get_sender()` | `User`、`Chat`、`Channel`，或 `None` |
-| `await msg.get_chat()` | 当前对话实体，或 `None`；私聊中的对话对象和发送者不一定相同 |
-| `await msg.download()` | 本地临时文件的绝对路径，或 `None` |
-| `msg.entity_text(entity)` | 按实体坐标提取到的文本；纯本地操作 |
+## `Message` 方法
 
-对同一条消息调用 `get_reply_message()`、`get_sender()` 或 `get_chat()`，相同查询在本次事件里复用结果，并发查询也共用一次调用。失败不缓存。发送、编辑、删除等操作每次显式调用都单独执行。
+| 方法签名 | 返回值 | 说明 |
+| --- | --- | --- |
+| `msg.entity_text(entity: MessageEntity)` | `str` | 纯本地操作，按 Telegram UTF-16 坐标从 `msg.text` 截取实体文本 |
+| `await msg.edit(text, *, parse_mode=None, entities=None)` | `None` | 编辑这条消息；不更新本地 `msg.text` |
+| `await msg.reply(text, *, parse_mode=None, entities=None)` | `Message` | 回复这条消息，返回新发出的 `Message` |
+| `await msg.delete()` | `None` | 删除这条消息 |
+| `await msg.react(emoji: str)` | `None` | 添加 emoji 回应；空字符串抛 `ValueError` |
+| `await msg.get_reply_message()` | `Message \| None` | 取被回复的消息；无回复或目标已删除时返回 `None` |
+| `await msg.get_sender()` | `User \| Chat \| Channel \| None` | 获取发送者（优先返回快照里的 `from_user` / `sender_chat`） |
+| `await msg.get_chat()` | `User \| Chat \| Channel \| None` | 获取当前对话实体（私聊里对话对象不一定等于发送者） |
+| `await msg.download()` | `str \| None` | 下载媒体到临时文件的绝对路径；**仅本次事件内有效** |
 
-## 客户端方法
+::: tip 查询缓存（singleflight）
+同一个事件内，重复或并发调用同一条 `msg` 的 `get_reply_message()`、`get_sender()`、`get_chat()` 会复用一次网络请求；失败不缓存。写操作（`edit` / `reply` / `delete` / `react`）每次调用都会实际发送。
+:::
 
-`client` 与 `msg.client` 是同一个客户端代理。下表中的 `chat_id` 接收整数对话 ID 或当前事件的 `User`、`Chat`、`Channel` 代理。
+## `Client` 方法
 
-| 调用 | 返回值 |
-| --- | --- |
-| `await client.get_users(user_id)` | 单个 `User`；参数是正整数用户 ID |
-| `await client.get_messages(chat_id, message_id)` | 指定对话的单条 `Message`，不存在时为 `None` |
-| `await client.send_message(chat_id, text)` | 新 `Message` |
-| `await client.send_photo(chat_id, photo, caption="")` | 新 `Message`；`photo` 是本地文件路径 |
-| `await client.send_file(chat_id, path, caption="")` | 新 `Message`；`path` 是本地文件路径 |
-| `client.get_chat_history(chat_id, limit=100)` | 新到旧的异步迭代器，不先 `await` |
-| `await client.invoke(request)` | [Raw API](/reference/raw-api) 的请求结果 |
+`client` 与 `msg.client` 相同。下表中 `chat_id` 接受带标记的整数对话 ID，或当前事件内取得的 `User` / `Chat` / `Channel` 实体代理。
 
-历史记录按需分页。`limit` 是整次遍历的条数上限，取到想要的内容即可 `break`；之后不会再拉取下一页。
+| 方法签名 | 返回值 | 说明 |
+| --- | --- | --- |
+| `await client.get_users(user_id: int)` | `User` | 按正整数用户 ID 查询用户（同事件内复用结果） |
+| `await client.get_messages(chat_id, message_id: int)` | `Message \| None` | 取指定对话的单条消息；消息不存在时返回 `None`（网络/权限错误仍抛异常） |
+| `await client.send_message(chat_id, text, *, parse_mode=None, entities=None)` | `Message` | 发送文本消息 |
+| `await client.send_photo(chat_id, photo, caption="", *, parse_mode=None, entities=None)` | `Message` | 从本地路径（`str \| PathLike[str]`）发送图片；不接收 URL，不删除源文件 |
+| `await client.send_file(chat_id, path, caption="", *, parse_mode=None, entities=None)` | `Message` | 从本地路径（`str \| PathLike[str]`）发送文件；不接收 URL，不删除源文件 |
+| `client.get_chat_history(chat_id, limit: int = 100)` | `AsyncIterator[Message]` | 从新到旧的异步迭代器，**直接 `async for`，不要先 `await`**；按页懒加载，`break` 后不再拉下一页 |
+| `await client.invoke(request: Request[_Result])` | `_Result` | 调用白名单内的 [Raw API](/reference/raw-api) 请求 |
 
 ```python
 from telebox import Message, client, command
@@ -68,15 +95,89 @@ async def recent(msg: Message):
     await msg.edit("最近没有带文字的消息")
 ```
 
-## 跨事件操作旧消息
+## 辅助数据结构
 
-命令、一次来信或一次定时触发，各自构成一个事件。消息和实体代理只能在取得它们的事件内操作；事件结束后，已有快照还能读，但不能继续调用代理方法。把 `message.chat.id` 和 `message.id` 保存下来，下次用 `await client.get_messages(chat_id, message_id)` 取得新代理。消息删除时返回 `None`；网络错误或无权访问仍会报错，不当作「不存在」。
+### `ChatSummary`
 
-## 格式和媒体
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | `int` | 对话 ID（与 `msg.chat_id` 相同） |
+| `type` | `Literal["user", "chat", "channel"]` | 对话类型 |
 
-发送、编辑、回复和媒体说明默认使用**纯文本**。要解析 HTML，显式传 `parse_mode="html"`，并先转义动态插入的文本。要复制已有格式，原样传 `text` 和 `entities=`，不要同时传 `parse_mode`。
+### 实体：`User` / `Chat` / `Channel`
 
-例如，回复一条带格式的消息并运行下面的 `.repeat`，可以把那条消息的文字和格式复制到命令消息里：
+三者共有 `type`、`id: int`、`display_name: str | None`、`username: str | None`。
+
+- `User`（`type == "user"`）：另有 `first_name: str | None`、`last_name: str | None`
+- `Chat`（`type == "chat"`）：另有 `title: str | None`
+- `Channel`（`type == "channel"`）：另有 `title: str | None`
+
+::: warning 频道 ID 坑点
+发消息时优先传 `msg.chat.id` 或实体代理，不要拿频道实体的原始 `id` 当成带 `-100` 标记的对话 ID。读取 `username` 前先确认类型（发送者可能是 `Channel`）。
+:::
+
+### `MessageEntity`
+
+| 字段 | 类型 | 默认值 |
+| --- | --- | --- |
+| `type` | `str` | — |
+| `offset` | `int` | —（**UTF-16 代码单元**） |
+| `length` | `int` | —（**UTF-16 代码单元**） |
+| `url` | `str \| None` | `None` |
+| `language` | `str \| None` | `None` |
+| `user_id` | `int \| None` | `None` |
+| `document_id` | `int \| None` | `None` |
+| `collapsed` | `bool \| None` | `None` |
+| `date` | `int \| None` | `None` |
+| `relative` | `bool \| None` | `None` |
+| `short_time` | `bool \| None` | `None` |
+| `long_time` | `bool \| None` | `None` |
+| `short_date` | `bool \| None` | `None` |
+| `long_date` | `bool \| None` | `None` |
+| `day_of_week` | `bool \| None` | `None` |
+| `old_text` | `str \| None` | `None` |
+
+### `ReplyHeader`
+
+| 字段 | 类型 | 默认值 |
+| --- | --- | --- |
+| `chat_id` | `int \| None` | `None` |
+| `message_id` | `int \| None` | `None` |
+| `top_message_id` | `int \| None` | `None` |
+| `story_id` | `int \| None` | `None` |
+
+### `ForwardHeader`
+
+| 字段 | 类型 | 默认值 |
+| --- | --- | --- |
+| `chat_id` | `int \| None` | `None` |
+| `sender_id` | `int \| None` | `None` |
+| `sender_name` | `str \| None` | `None` |
+| `date` | `int \| None` | `None` |
+| `message_id` | `int \| None` | `None` |
+| `post_author` | `str \| None` | `None` |
+| `saved_from_chat_id` | `int \| None` | `None` |
+| `saved_from_message_id` | `int \| None` | `None` |
+| `saved_from_sender_id` | `int \| None` | `None` |
+| `saved_from_name` | `str \| None` | `None` |
+| `saved_date` | `int \| None` | `None` |
+
+### `Media`
+
+| 字段 | 类型 | 默认值 |
+| --- | --- | --- |
+| `type` | `str` | — |
+| `id` | `int \| None` | `None` |
+| `file_name` | `str \| None` | `None` |
+| `size` | `int \| None` | `None` |
+| `mime_type` | `str \| None` | `None` |
+
+## 文本格式与 UTF-16 坐标
+
+- 所有发送/编辑/回复和媒体 `caption` **默认纯文本**。
+- `parse_mode` 仅支持 `None` 或 `"html"`；传 `"html"` 前先用 `html.escape()` 转义动态文本。
+- `parse_mode` 与 `entities` **互斥**，同时传入会报错。
+- `MessageEntity.offset` 和 `length` 按 **UTF-16 代码单元**计算，不是 Python 下标（例如 `"A😀B"` 中 `"B"` 在偏移 `3`）。提取原文请用 `msg.entity_text(entity)`。
 
 ```python
 from telebox import Message, command
@@ -84,6 +185,7 @@ from telebox import Message, command
 
 @command("repeat")
 async def repeat(msg: Message):
+    """原样复制被回复消息的文字和格式实体。"""
     target = await msg.get_reply_message()
     if target is None or not target.text:
         await msg.edit("请回复一条带文字的消息")
@@ -91,14 +193,18 @@ async def repeat(msg: Message):
     await msg.edit(target.text, entities=target.entities)
 ```
 
-`MessageEntity.offset` 和 `length` 按 **UTF-16 代码单元**计算，不是 Python 字符下标：`A😀B` 的 `B` 在偏移 3。提取实体文字用 `msg.entity_text(entity)`；修改正文后不要直接复用旧坐标。
+## 错误处理与常见 `TelegramError.code`
 
-`download()` 的结果只在当前事件内可用。需要保留时，处理函数返回前复制到自己的目录。`send_photo()` 和 `send_file()` 接收可读的本地文件路径，不接收 URL；MaidBox 不删除上传源文件。
+操作失败时抛出 `TelegramError`，可读取 `error.code` 和 `error.message`。本地参数不合法（如空 emoji、传入 URL 代替路径、整数越界）时，可能在 Python 侧直接抛 `TypeError` 或 `ValueError`。
 
-## 错误处理
-
-操作失败时，可以捕获 `TelegramError`，查看 `error.code` 和 `error.message`。文件路径、格式和整数参数不合法时，也可能在 Python 侧直接抛 `TypeError` 或 `ValueError`。
-
-- `INVALID_REF`：对象不属于当前事件，改用当前事件重新查找的代理。
-- `EVENT_CLOSED`：事件已结束，不能从离开处理函数的后台任务继续调用 `client`。
-- `CALL_TIMEOUT`：等不到调用结果。发送、回复或删除有可能已生效，不要直接重发。
+| 错误码 | 含义 | 处理建议 |
+| --- | --- | --- |
+| `INVALID_REF` | 引用了不属于当前事件的消息/实体代理，或实体类型不匹配 | 改为在当前事件内重新 `get_messages()` / `get_chat()` |
+| `EVENT_CLOSED` | 事件已结束，脱离处理函数的后台任务仍在调用 `client` | 确保所有 `client` / `msg` 调用都在本事件返回前 `await` 完成 |
+| `CALL_TIMEOUT` | 单次 IPC 调用超过 30 秒未收到结果 | 发送/编辑/删除等写操作可能已生效，**不要直接重发** |
+| `INVALID_ARGUMENT` | 宿主拒绝了参数（如同时传 `parse_mode` 和 `entities`） | 检查调用参数 |
+| `MESSAGE_EDIT_FORBIDDEN` | Telegram 不允许编辑目标消息 | 确认消息归属与编辑权限 |
+| `USER_NOT_FOUND` | `get_users()` 返回的不是用户实体 | 确认传入的是用户 ID |
+| `RESULT_TOO_LARGE` | 单条结果超过 1 MiB IPC 帧上限 | 缩小分页或改用范围更小的查询 |
+| `TELEGRAM_ERROR` | Telegram API 侧返回的其他错误 | 查看 `error.message` |
+| `IPC_CLOSED` / `IPC_BUSY` | 连接已关闭或写入预算耗尽 | 稍后重试或检查 `.maid status` |

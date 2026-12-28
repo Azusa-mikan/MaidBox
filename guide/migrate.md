@@ -1,10 +1,10 @@
-# 从 PagerMaid-Pyro 搬到 MaidBox
+# 从 PagerMaid-Pyro 迁移
 
-先搬插件库里一个真实的命令：[IDNA 插件的 `punyencode`](https://github.com/TeamPGM/PagerMaid_Plugins_Pyro/blob/master/idna/main.py)。域名转换的代码不用改，迁移时只看两件事：从哪里拿到域名，怎么把结果写回消息。
+先搬官方插件库里一个真实命令：[IDNA 插件的 `punyencode`](https://github.com/TeamPGM/PagerMaid_Plugins_Pyro/blob/master/idna/main.py)。核心业务逻辑一行不用改，迁移时只需看两件事：**怎么拿输入**，**怎么写回结果**。
 
-## 迁移 `.punyencode`
+## 真实案例：迁移 `.punyencode`
 
-发 `.punyencode beispiel.例子`，或者回复一条写着 `beispiel.例子` 的消息并发 `.punyencode`。两种写法都会把命令消息改成 `beispiel.xn--fsqu00a`。
+发送 `.punyencode beispiel.例子`，或回复一条写着 `beispiel.例子` 的消息并发 `.punyencode`，两种方式都会把命令消息改成 `beispiel.xn--fsqu00a`。
 
 ::: code-group
 
@@ -53,23 +53,30 @@ async def punyencode(msg: Message):
 
 :::
 
-把 MaidBox 版存为 `TeleBox/maidbox_plugins/idna.py`，发送 TeleBox 的 `.reload` 注册命令后就可以试。
+把 MaidBox 版存为 `TeleBox/maidbox_plugins/idna.py`，发送 TeleBox 的 `.reload` 即可使用。
 
-上游用 `obtain_message()` 取输入；MaidBox 版先读 `msg.args`，没有参数才取被回复的消息。最后的 `msg.edit()` 改的是你发的命令消息，结果用纯文本显示。上游同一个文件里的 `punydecode` 不在本例范围内。
+两点直观差异：
+- 上游用 `obtain_message()` 一次取值；MaidBox 版先读 `msg.args`，为空再去 `await msg.get_reply_message()`。
+- 上游 `f"`{encoded}`"` 会被解析成行内代码；MaidBox **默认纯文本**，想保留等宽显示要传 `f"<code>{html.escape(encoded)}</code>", parse_mode="html"`。
 
-## 搬下一个插件时，先看这几处
+> 上游同文件里的 `punydecode` 不在本例范围内。
 
-| 旧插件里的习惯 | MaidBox 写法 |
+## 常见习惯对照表
+
+| PagerMaid-Pyro 写法 | MaidBox 写法 |
 | --- | --- |
-| 用 `@listener(command="...")` 注册命令 | 用 `@command("...")`；函数的文档字符串可以当命令说明 |
-| 从 `msg.arguments` 或 `msg.parameter` 取参数 | 读 `msg.args`；需要分词时自己调用 `split()`，多行正文可以直接用原字符串 |
-| 直接读 `msg.reply_to_message` | 只判断有没有回复时读 `reply_to_message_id`；要取正文，再 `await msg.get_reply_message()` |
-| 在处理器参数里接收客户端 | 命令和监听函数接收一个 `Message`；从 `telebox` 导入 `client`，也可用 `msg.client` |
-| 用监听装饰器的过滤参数圈定消息 | 用 `@listen()`，在函数开头检查会话、正文和发起人；需要权限控制的动作写成 TeleBox 命令 |
-| 从历史迭代器逐条读取消息 | 保留 `async for`；目标传 `msg.chat.id` 或当前事件的实体代理 |
+| `@listener(command="foo", description="...")` | `@command("foo")`，用函数 docstring 当命令说明 |
+| `msg.arguments` / `msg.parameter` | 读 `msg.args`（原始字符串，保留换行）；需要列表自己 `msg.args.split()` |
+| `msg.reply_to_message` | 判断有没有回复用 `msg.reply_to_message_id`；要正文再 `await msg.get_reply_message()` |
+| `async def cmd(client, msg):` | 处理器只收一个 `msg`；从 `telebox` 导入 `client`（或用 `msg.client`） |
+| `@listener(incoming=True, ...)` 加装饰器过滤参数 | 用 `@listen()`，在函数开头用 `if` 筛选会话、文本和发送者 |
+| 捕获 `ImportError` 手动跑 `execute("... pip install ...")` | 在文件顶部直接调用 `pip_install("包名")`（见[常用示例](./recipes.md#自动安装第三方库)） |
+| `async for m in client.get_chat_history(...)` | 写法相同（**不先 `await`**）；目标传 `msg.chat.id` 或当前事件实体 |
 
-MaidBox 借鉴了 Pyrogram 的写法，但不提供完整的 Pyrogram 或 PagerMaid-Pyro API。旧装饰器的权限、过滤器、子命令和会话管理不会随文件搬过来。先把处理函数里的业务逻辑接到 [MaidBox SDK](/reference/sdk)；缺少的客户端方法再看 [Raw API](/reference/raw-api)。
+::: warning 行为差异
+1. 默认纯文本，不自动解析 Markdown 或 HTML；富文本需传 `parse_mode="html"` 并先 `html.escape()`。
+2. `Message` 和实体代理离开本次事件即失效，跨事件操作请只保存 `chat_id` 和 `message_id`（见[工作原理](./concepts.md#事件作用域)）。
+3. 只实现了 Pyrogram / PagerMaid-Pyro 的常用子集；过滤参数、子命令和会话状态机需自行实现，客户端接口查 [SDK 参考](/reference/sdk) 与 [Raw API](/reference/raw-api)。
+:::
 
-尤其留意两处行为差异：**文本默认不解析 Markdown 或 HTML**；**消息代理不能跨事件保存来继续操作**。需要晚些时候编辑旧消息时，只保存对话 ID 和消息 ID，下次显式查询。
-
-PagerMaid-Pyro 对照参考：[上游 `listener` 实现](https://github.com/TeamPGM/PagerMaid-Pyro/blob/master/pagermaid/listener.py)。
+对照参考：[PagerMaid-Pyro 上游 `listener` 实现](https://github.com/TeamPGM/PagerMaid-Pyro/blob/master/pagermaid/listener.py)。
