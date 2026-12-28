@@ -6,10 +6,13 @@
 
 ## 安装
 
-需要一套运行在 Linux 上、已经能登录并执行命令的 TeleBox 主版。
+在 Linux 上运行 TeleBox 主版并安装好 `curl` 后，用运行 TeleBox 的账号在 Telegram 里发送：
 
-1. 从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
-2. 用运行 TeleBox 的账号依次发送 `.reload`、`.maid install`、`.reload`。
+```text
+.exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
+```
+
+下载成功后，依次发送 `.reload`、`.maid install`、`.reload`，每条执行完成后再发下一条。以后更新也用这套命令。
 
 `.maid install` 在 `TeleBox/maidbox/.venv` 中安装与宿主同版的 `maidbox`，缺少环境时用 `uv` 创建 Python 3.13 虚拟环境。设置了 `MAIDBOX_PYTHON` 则使用指定的解释器。
 

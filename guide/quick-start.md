@@ -4,21 +4,25 @@
 
 ## 安装 MaidBox
 
-1. 从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
-2. 用运行 TeleBox 的账号发送 `.reload`。
-3. 发送 `.maid install`。
-
-正常会收到：
+首次安装和更新都可以直接在 Telegram 里完成。用运行 TeleBox 的账号发送以下命令，下载最新版 `maidbox.ts`：
 
 ```text
-已安装 Python 运行时。执行 .reload 注册命令。
+.exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
 ```
+
+如果 TeleBox 所在机器没有 `curl`，也可以从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 手动下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
+
+下载成功后，逐条发送以下命令，等每条执行完成再发下一条：
+
+1. `.reload` 加载新版 `maidbox.ts`。
+2. `.maid install` 安装或更新 Python 运行时。
+3. `.reload` 注册 Python 插件命令。
 
 > 本文用默认前缀 `.` 举例；如果你改过 TeleBox 前缀，换成自己的。
 
 `.maid install` 将与 `maidbox.ts` 同版的 `maidbox` 包安装到 `TeleBox/maidbox/.venv`。环境不存在时，用 `uv` 创建 Python 3.13 虚拟环境并预装 `pip`。机器没有 `uv` 时，创建环境所用的 `uv` 会临时下载，随后用环境里的 `pip` 安装包。
 
-从 0.1.x 升级时，替换 `maidbox.ts` 后依次执行 `.reload`、`.maid install`、`.reload`。原有插件和环境继续使用，旧的 `maidbox/runtime.pyz` 不再加载。
+从 0.1.x 升级后，原有插件和环境继续使用，旧的 `maidbox/runtime.pyz` 不再加载。
 
 ::: details 使用已有 Python 环境
 在启动 TeleBox 的环境里设置 `MAIDBOX_PYTHON` 为 Python 3.13+ 解释器的绝对路径（例如 `/opt/my-env/bin/python`）。安装、更新、卸载 `maidbox` 和安装插件依赖都会使用这个环境。请确保有 `uv` 或该解释器的 `pip`。
