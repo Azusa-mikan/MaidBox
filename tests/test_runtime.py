@@ -1,5 +1,6 @@
 import asyncio
 import json
+import signal
 import socket
 import subprocess
 import sys
@@ -337,3 +338,39 @@ class RuntimeZipappTest(unittest.TestCase):
                     finally:
                         if child.returncode is None:
                             child.kill()
+
+    def test_zipapp_exits_cleanly_on_sigint_and_sigterm(self):
+        root = Path(__file__).resolve().parent.parent
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            with self.subTest(signal=sig.name), tempfile.TemporaryDirectory() as directory:
+                base = Path(directory)
+                plugins = base / "plugins"
+                plugins.mkdir()
+                archive = base / "runtime.pyz"
+                with zipfile.ZipFile(archive, "w") as package:
+                    package.writestr("__main__.py", "from main import main\nraise SystemExit(main())\n")
+                    package.write(root / "main.py", "main.py")
+                    for source in (root / "telebox").rglob("*.py"):
+                        package.write(source, source.relative_to(root))
+                manifest = scan(plugins)
+                host, guest = socket.socketpair()
+                with host, guest:
+                    host.settimeout(5)
+                    launch = "import os,sys; os.dup2(int(sys.argv[1]),3); os.execv(sys.executable,[sys.executable,*sys.argv[2:]])"
+                    with subprocess.Popen([sys.executable, "-c", launch, str(guest.fileno()), str(archive), str(plugins)],
+                                          cwd=directory, pass_fds=(guest.fileno(),), stdin=subprocess.DEVNULL,
+                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+                        try:
+                            guest.close()
+                            host.sendall(encode({"type": "init", "protocol_version": 1, "scan": manifest}))
+                            with host.makefile("rb") as stream:
+                                size, = HEADER.unpack(stream.read(HEADER.size))
+                                self.assertEqual(json.loads(stream.read(size))["type"], "ready")
+                            child.send_signal(sig)
+                            _, stderr = child.communicate(timeout=5)
+                            self.assertEqual(child.returncode, 0, stderr.decode())
+                            self.assertNotIn("Traceback", stderr.decode())
+                            self.assertNotIn("KeyboardInterrupt", stderr.decode())
+                        finally:
+                            if child.returncode is None:
+                                child.kill()

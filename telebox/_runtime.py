@@ -5,6 +5,7 @@ import logging
 import os
 import platform
 import re
+import signal
 import socket
 import sys
 from contextlib import ExitStack
@@ -78,6 +79,7 @@ class Runtime:
         self.events = {}
         self.pending = {}
         self._call_ids = count(1)
+        self.serving = False
 
     def _check_handshake_input(self):
         # Host must receive ready before it sends anything after init.
@@ -141,16 +143,22 @@ class Runtime:
             await self.wire.write_handshake(encode({"type": "startup_error", "error": _error(error.code, str(error))}))
         return False
 
-    async def serve(self, directory):
+    async def serve(self, directory, stop=None):
         with self.wire.socket, ExitStack() as stack:
             try:
                 if not await self._startup(directory, stack):
                     return 1
+                self.serving = True
                 reader = asyncio.create_task(self._read())
                 writer = asyncio.create_task(self.wire.write())
+                waiters = [reader, writer, self.wire.failure]
+                stopper = asyncio.create_task(stop.wait()) if stop is not None else None
+                if stopper is not None:
+                    waiters.append(stopper)
                 try:
-                    finished, _ = await asyncio.wait((reader, writer, self.wire.failure),
-                                                     return_when=asyncio.FIRST_COMPLETED)
+                    finished, _ = await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)
+                    if stopper is not None and stopper in finished:
+                        return 0
                     if self.wire.failure in finished:
                         raise self.wire.failure.result()
                     for task in finished:
@@ -160,9 +168,18 @@ class Runtime:
                     self.wire.abort(WireError("connection closed"))
                     reader.cancel()
                     writer.cancel()
-                    for event in self.events.values():
+                    if stopper is not None:
+                        stopper.cancel()
+                    active = list(self.events.values())
+                    for event in active:
                         self._cancel(event)
-                    await asyncio.gather(reader, writer, return_exceptions=True)
+                    await asyncio.gather(
+                        reader, writer,
+                        *((stopper,) if stopper is not None else ()),
+                        *(event.task for event in active),
+                        return_exceptions=True,
+                    )
+                    self.serving = False
             except (OSError, WireError, TimeoutError) as error:
                 LOG.error("IPC connection closed: %s", error)
                 return 1
@@ -386,8 +403,33 @@ class Runtime:
 
 
 async def _serve_fd(directory):
+    loop = asyncio.get_running_loop()
+    stop = asyncio.Event()
+    current = asyncio.current_task()
+    interrupted = False
+
     with socket.socket(fileno=3) as sock:
-        return await Runtime(Wire(sock)).serve(directory)
+        runtime = Runtime(Wire(sock))
+
+        def shutdown():
+            nonlocal interrupted
+            force = stop.is_set() or not runtime.serving
+            interrupted = True
+            stop.set()
+            if force and current is not None:
+                current.cancel()
+
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, shutdown)
+        try:
+            return await runtime.serve(directory, stop=stop)
+        except asyncio.CancelledError:
+            if interrupted:
+                return 0
+            raise
+        finally:
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                loop.remove_signal_handler(sig)
 
 
 def main():
@@ -403,6 +445,8 @@ def main():
             status = 0
         else:
             status = asyncio.run(_serve_fd(directory))
+    except KeyboardInterrupt:
+        status = 0
     except OSError as error:
         LOG.error("Could not start bridge: %s", error)
         status = 1
