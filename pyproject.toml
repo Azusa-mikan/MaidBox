@@ -1,0 +1,7 @@
+[project]
+name = "maidbox"
+version = "0.1.0"
+description = "Run Python plugins in TeleBox"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []

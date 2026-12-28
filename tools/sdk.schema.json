@@ -1,0 +1,77 @@
+{
+  "teleprotoVersion": "1.236.0",
+  "schemaLayer": 236,
+  "operations": {
+    "message": {
+      "edit": ["Message.edit"],
+      "reply": ["Message.reply"],
+      "delete": ["Message.delete"],
+      "get_reply_message": ["Message.getReplyMessage"],
+      "get_sender": ["Message.getSender"],
+      "get_chat": ["Message.getChat"],
+      "react": ["Message.react"],
+      "download": ["Message.downloadMedia"]
+    },
+    "client": {
+      "get_users": ["TelegramClient.getEntity"],
+      "get_messages": ["TelegramClient.getInputEntity", "TelegramClient.getPeerId", "TelegramClient.getMessages"],
+      "get_chat_history": ["TelegramClient.iterMessages"],
+      "send_message": ["TelegramClient.sendMessage"],
+      "send_photo": ["TelegramClient.sendFile"],
+      "send_file": ["TelegramClient.sendFile"],
+      "invoke": ["TelegramClient.api", "ApiFacade.call", "Message._finishInit"]
+    }
+  },
+  "fields": {
+    "Message": ["id", "peerId", "chatId", "senderId", "sender", "rawText", "entities", "date", "editDate", "isPrivate", "isGroup", "isChannel", "out", "replyTo", "fwdFrom", "media", "photo", "document", "groupedId", "viaBotId"],
+    "User": ["id", "firstName", "lastName", "username"],
+    "Chat": ["id", "title"],
+    "Channel": ["id", "title", "username"]
+  },
+  "requests": [
+    "account.getWallPapers", "account.updateProfile", "account.updateStatus", "account.updateUsername",
+    "channels.createChannel", "channels.deleteChannel", "channels.editAdmin", "channels.editBanned", "channels.editTitle", "channels.getChannels", "channels.getFullChannel", "channels.getMessages", "channels.getParticipant", "channels.getParticipants", "channels.inviteToChannel", "channels.joinChannel", "channels.leaveChannel", "channels.toggleSignatures",
+    "contacts.block", "contacts.deleteContacts", "contacts.getBlocked", "contacts.getContacts", "contacts.resolveUsername", "contacts.search", "contacts.unblock",
+    "messages.createChat", "messages.deleteChatUser", "messages.deleteMessages", "messages.editChatTitle", "messages.editMessage", "messages.forwardMessages", "messages.getAllStickers", "messages.getAvailableReactions", "messages.getChats", "messages.getFullChat", "messages.getHistory", "messages.getMessages", "messages.getMessagesReactions", "messages.getOnlines", "messages.getRecentStickers", "messages.getSavedGifs", "messages.getStickerSet", "messages.readHistory", "messages.saveRecentSticker", "messages.search", "messages.sendMessage", "messages.sendReaction", "messages.getFavedStickers", "messages.faveSticker", "messages.installStickerSet", "messages.uninstallStickerSet", "messages.addChatUser",
+    "photos.getUserPhotos", "photos.deletePhotos",
+    "stories.deleteStories", "stories.getAllStories", "stories.getPeerStories", "stories.getStoriesByID", "stories.getStoriesViews", "stories.incrementStoryViews", "stories.readStories", "stories.sendReaction", "stories.togglePinned",
+    "users.getFullUser", "users.getUsers"
+  ],
+  "opaqueInputs": {
+    "InputPeer": ["User", "Chat"],
+    "InputUser": ["User"],
+    "InputChannel": ["Channel", "ChannelForbidden"],
+    "InputDocument": ["Document"],
+    "InputPhoto": ["Photo"],
+    "InputStickerSet": ["StickerSet"]
+  },
+  "valueConstructors": ["InputPeerSelf", "InputUserSelf"],
+  "excludedInputTypes": ["InputFile", "InputFileLocation", "InputWebFileLocation", "InputEncryptedFile", "InputMedia"],
+  "entities": {
+    "MessageEntityUnknown": "unknown",
+    "MessageEntityMention": "mention",
+    "MessageEntityHashtag": "hashtag",
+    "MessageEntityBotCommand": "bot_command",
+    "MessageEntityUrl": "url",
+    "MessageEntityEmail": "email",
+    "MessageEntityBold": "bold",
+    "MessageEntityItalic": "italic",
+    "MessageEntityCode": "code",
+    "MessageEntityPre": "pre",
+    "MessageEntityTextUrl": "text_link",
+    "MessageEntityMentionName": "text_mention",
+    "MessageEntityPhone": "phone_number",
+    "MessageEntityCashtag": "cashtag",
+    "MessageEntityUnderline": "underline",
+    "MessageEntityStrike": "strikethrough",
+    "MessageEntityBankCard": "bank_card",
+    "MessageEntitySpoiler": "spoiler",
+    "MessageEntityCustomEmoji": "custom_emoji",
+    "MessageEntityBlockquote": "blockquote",
+    "MessageEntityFormattedDate": "formatted_date",
+    "MessageEntityDiffInsert": "diff_insert",
+    "MessageEntityDiffReplace": "diff_replace",
+    "MessageEntityDiffDelete": "diff_delete",
+    "MessageEntityTonAddress": "ton_address"
+  }
+}

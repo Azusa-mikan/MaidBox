@@ -1,0 +1,40 @@
+name: Release runtime
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Build and check runtime
+        shell: bash
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            printf 'Expected tag v%s, got %s\n' "$version" "$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+          mkdir -p dist
+          python -I tools/build-runtime.py dist/runtime.pyz "$version"
+          plugins=$(mktemp -d)
+          printf '%s\n' 'from telebox import command' '@command("hello")' 'async def hello(msg): pass' > "$plugins/hello.py"
+          python -I dist/runtime.pyz --scan "$plugins" | python -c 'import json, sys; scan = json.load(sys.stdin); assert [item["name"] for item in scan["commands"]] == ["hello"] and not scan["failures"], scan'
+      - name: Publish runtime.pyz
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/runtime.pyz --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "MaidBox $GITHUB_REF_NAME" --notes 'Python 运行时，需配合同版本构建的 maidbox.ts。'
