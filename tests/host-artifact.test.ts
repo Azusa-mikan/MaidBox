@@ -22,7 +22,7 @@ if [ "$1" = "--version" ]; then
   echo "uv 0.11.0"
   exit 0
 fi
-if [ "$1" = "venv" ] && [ "$2" = "--seed" ] && [ "$3" = "--python" ] && [ "$4" = ">=3.13" ]; then
+if [ "$1" = "venv" ] && [ "$2" = "--seed" ] && [ "$3" = "--python" ] && [ "$4" = "3.13" ]; then
   mkdir -p "$5/bin"
   cat > "$5/bin/python" <<'EOF'
 #!/bin/sh

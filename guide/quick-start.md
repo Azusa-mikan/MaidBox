@@ -16,7 +16,7 @@
 
 > 本文用默认前缀 `.` 举例；如果你改过 TeleBox 前缀，换成自己的。
 
-`.maid install` 会下载校验配套的 `TeleBox/maidbox/runtime.pyz`。如果没设置 `MAIDBOX_PYTHON` 且 `TeleBox/maidbox/.venv` 不存在，会调用 `uv` 创建 Python 3.13+ 虚拟环境（自带 `pip`；机器没有 `uv` 时临时下载官方单二进制，用完删除）。
+`.maid install` 会下载校验配套的 `TeleBox/maidbox/runtime.pyz`。如果没设置 `MAIDBOX_PYTHON` 且 `TeleBox/maidbox/.venv` 不存在，会调用 `uv` 创建 Python 3.13 虚拟环境（自带 `pip`；机器没有 `uv` 时临时下载官方单二进制，用完删除）。
 
 ::: details 使用已有 Python 环境
 在启动 TeleBox 的环境里设置 `MAIDBOX_PYTHON` 为解释器绝对路径（例如 `/opt/my-env/bin/python`）。`.maid install` 会跳过创建 `maidbox/.venv`，插件依赖安装到这个环境。
@@ -26,7 +26,7 @@
 从同一个 Release 下载 `maidbox.ts` 和 `runtime.pyz`，分别放到 `TeleBox/plugins/maidbox.ts` 和 `TeleBox/maidbox/runtime.pyz`。在 TeleBox 根目录执行：
 
 ```sh
-uv venv --seed --python ">=3.13" maidbox/.venv
+uv venv --seed --python 3.13 maidbox/.venv
 ```
 
 （或设置 `MAIDBOX_PYTHON`。）然后发送 `.reload`。

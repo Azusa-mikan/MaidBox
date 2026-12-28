@@ -18,7 +18,7 @@ features:
   - title: 单文件插件
     details: 把 .py 放进 TeleBox/maidbox_plugins/，用 @command、@listen、@cron 注册命令、监听器和定时任务。
   - title: 自动安装运行时
-    details: 放入 maidbox.ts 后发送 .maid install，自动拉取配套的 runtime.pyz 并用 uv 准备 Python 3.13+ 虚拟环境。
+    details: 放入 maidbox.ts 后发送 .maid install，自动拉取配套的 runtime.pyz 并用 uv 准备 Python 3.13 虚拟环境。
   - title: 依赖与类型提示
     details: 文件顶层可调用 pip_install() 安装第三方库；开发端安装 maidbox-stubs 获得类型补全。
   - title: Raw API

@@ -11,7 +11,7 @@
 1. 从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
 2. 用运行 TeleBox 的账号发送 `.reload`，再发 `.maid install`。
 
-`.maid install` 会自动下载校验配套的 `runtime.pyz`；未设置 `MAIDBOX_PYTHON` 且 `maidbox/.venv` 缺失时，会调用 `uv` 自动创建 Python 3.13+ 虚拟环境（没有 `uv` 也会临时下载官方单二进制，用完即删）。
+`.maid install` 会自动下载校验配套的 `runtime.pyz`；未设置 `MAIDBOX_PYTHON` 且 `maidbox/.venv` 缺失时，会调用 `uv` 自动创建 Python 3.13 虚拟环境（没有 `uv` 也会临时下载官方单二进制，用完即删）。
 
 ## 第一个插件
 

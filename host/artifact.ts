@@ -168,7 +168,7 @@ export class Files {
 
   private async runUvVenv(uv: string, signal: AbortSignal): Promise<void> {
     try {
-      await run(uv, ["venv", "--seed", "--python", ">=3.13", this.venvDir],
+      await run(uv, ["venv", "--seed", "--python", "3.13", this.venvDir],
         { ...options, cwd: this.root, timeout: 300_000, signal });
     } catch (error) {
       signal.throwIfAborted();
