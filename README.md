@@ -2,6 +2,8 @@
 
 在 Linux 上用熟悉的 Python（类 Pyrogram）写法编写 [TeleBox](https://github.com/TeleBoxOrg/TeleBox)（Teleproto 版）插件。TeleBox 管理 Telegram 连接与命令路由；你只需要编写 `.py` 处理函数。
 
+文档站：[maidbox.azusa-mikan.top](https://maidbox.azusa-mikan.top/)
+
 ## 安装
 
 需要一套运行在 Linux 上、已经能登录并执行命令的 TeleBox 主版。
