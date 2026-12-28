@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -40,6 +41,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/maidbox.ts dist/runtime.pyz dist/telebox_stubs-*.whl \
+          gh release create "$GITHUB_REF_NAME" dist/maidbox.ts dist/runtime.pyz dist/maidbox_stubs-*.whl \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "MaidBox $GITHUB_REF_NAME" \
             --notes '将 maidbox.ts 放入 TeleBox 的 plugins/，在 Telegram 中执行 .reload，再执行 .maid install。离线可以另下载同版 runtime.pyz。详见[快速开始](https://github.com/Azusa-mikan/MaidBox/blob/main/guide/quick-start.md)。'
+      - name: Publish stubs to PyPI
+        run: uv publish --trusted-publishing always dist/maidbox_stubs-*.whl

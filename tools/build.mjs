@@ -91,7 +91,7 @@ requires = ["setuptools==82.0.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "telebox-stubs"
+name = "maidbox-stubs"
 version = ${JSON.stringify(version)}
 description = "PEP 561 type stubs for MaidBox"
 readme = "README.md"
@@ -108,7 +108,7 @@ telebox-stubs = ["*.pyi"]
   execFileSync('uv', ['build', '--wheel', '--python', python, '--no-python-downloads', '--out-dir', work, stubProject], {
     cwd: root, stdio: 'inherit', env: { ...process.env, SOURCE_DATE_EPOCH: '315532800', TZ: 'UTC' },
   });
-  const wheel = `telebox_stubs-${version}-py3-none-any.whl`;
+  const wheel = `maidbox_stubs-${version}-py3-none-any.whl`;
   const dist = join(root, 'dist');
   mkdirSync(dist, { recursive: true });
   for (const name of [wheel, 'runtime.pyz', 'maidbox.ts']) renameSync(join(work, name), join(dist, name));

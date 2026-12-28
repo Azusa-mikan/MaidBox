@@ -14,15 +14,15 @@ root, instance = map(Path, sys.argv[1:])
 project = tomllib.loads((root / 'pyproject.toml').read_text())['project']
 dist = root / 'dist'
 runtime = dist / 'runtime.pyz'
-wheel_info = f'telebox_stubs-{project["version"]}.dist-info'
-with ZipFile(dist / f'telebox_stubs-{project["version"]}-py3-none-any.whl') as wheel:
+wheel_info = f'maidbox_stubs-{project["version"]}.dist-info'
+with ZipFile(dist / f'maidbox_stubs-{project["version"]}-py3-none-any.whl') as wheel:
     stubs = {'telebox-stubs/__init__.pyi', 'telebox-stubs/_raw.pyi'}
     files = {name for name in wheel.namelist() if not name.endswith('/')}
     expected = stubs | {f'{wheel_info}/{file}' for file in ('METADATA', 'WHEEL', 'RECORD')}
     assert expected <= files <= expected | {f'{wheel_info}/top_level.txt'}, files
     metadata = message_from_bytes(wheel.read(f'{wheel_info}/METADATA'))
     assert (metadata['Name'], metadata['Version'], metadata['Requires-Python']) == (
-        'telebox-stubs', project['version'], project['requires-python'],
+        'maidbox-stubs', project['version'], project['requires-python'],
     )
     tag = message_from_bytes(wheel.read(f'{wheel_info}/WHEEL'))
     assert tag['Root-Is-Purelib'] == 'true' and tag['Tag'] == 'py3-none-any'
