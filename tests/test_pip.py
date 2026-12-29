@@ -24,6 +24,19 @@ class PipInstallTest(unittest.TestCase):
             pip_install('httpx')
             run.assert_not_called()
 
+    def test_skips_satisfied_constraint_and_inapplicable_marker(self):
+        with patch('telebox._pip.importlib.metadata.version', return_value='2.1'), \
+                patch('telebox._pip.subprocess.run') as run:
+            pip_install('example>=2,<3', "not-installed; python_version < '2'")
+            run.assert_not_called()
+
+    def test_rejects_pip_options_local_paths_and_direct_urls(self):
+        with patch('telebox._pip.subprocess.run') as run:
+            for bad in ('-r requirements.txt', './test.whl', 'x @ https://example.com/x.whl'):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    pip_install(bad)
+            run.assert_not_called()
+
     def test_installs_missing_and_versioned_specs_then_invalidates_caches(self):
         def version(name):
             if name == 'installed-pkg':

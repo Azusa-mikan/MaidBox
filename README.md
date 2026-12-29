@@ -1,40 +1,33 @@
 # MaidBox
 
-在 Linux 上用熟悉的 Python（类 Pyrogram）写法编写 [TeleBox](https://github.com/TeleBoxOrg/TeleBox)（Teleproto 版）插件。TeleBox 管理 Telegram 连接与命令路由；你只需要编写 `.py` 处理函数。
+MaidBox 让你用 Python 给 [TeleBox 主版](https://github.com/TeleBoxOrg/TeleBox)（Linux、Teleproto）添加命令、自动处理收到的消息。用 `@listener` 指定何时调用你的函数，再按 Pyrogram 的习惯回复或编辑消息。
 
-文档站：[maidbox.azusa-mikan.top](https://maidbox.azusa-mikan.top/)
+[在线文档](https://maidbox.azusa-mikan.top/) · [快速开始](guide/quick-start.md) · [插件开发手册](guide/development.md)
 
 ## 安装
 
-在 Linux 上运行 TeleBox 主版并安装好 `curl` 后，用运行 TeleBox 的账号在 Telegram 里发送：
+在运行 TeleBox 的 Linux 机器上准备好 `uv` 和 Python 3.13+。从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 v0.4.0 的 `maidbox.ts`，放入 `TeleBox/plugins/`。升级时替换旧文件。
 
-```text
-.exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
-```
+用运行 TeleBox 的账号本人在 Telegram 里依次发送以下命令，**每条完成后再发下一条**。如果改过默认前缀 `.`，请换成你的前缀。
 
-下载成功后，依次发送 `.reload`、`.maid install`、`.reload`，每条执行完成后再发下一条。以后更新也用这套命令。
+1. `.reload` — 让 TeleBox 加载 `maidbox.ts`，识别 `.maid` 管理命令。
+2. `.maid install` — 从 PyPI 安装或更新到与 `maidbox.ts` 同版的 `maidbox`，让 Python 能运行插件。
+3. `.reload` — 重新扫描插件，向 TeleBox 注册命令。
+4. `.maid status` — 确认显示 `状态：运行中` 和 `运行时：maidbox==0.4.0`。
 
-`.maid install` 在 `TeleBox/maidbox/.venv` 中安装与宿主同版的 `maidbox`，缺少环境时用 `uv` 创建 Python 3.13 虚拟环境。设置了 `MAIDBOX_PYTHON` 则使用指定的解释器。
-
-开发插件时，编辑器选择这个虚拟环境即可。单独的开发项目可用 `uv add --dev maidbox` 安装 SDK 和类型提示。若装过 `maidbox-stubs`，请先移除旧存根包。Python 导入名仍为 `telebox`。
+其他安装方式见[快速开始](guide/quick-start.md#安装-maidbox)。想在写代码时看到方法和参数提示，按[编辑器类型补全](guide/quick-start.md#编辑器类型补全)选择解释器。安装包叫 `maidbox`，导入名是 `telebox`。
 
 ## 第一个插件
 
-把下面的代码保存为 `TeleBox/maidbox_plugins/hello.py`，发送 `.reload` 注册命令，再发 `.hello 小明`，这条消息会变成「你好，小明！」：
-
-```python
-from telebox import Message, command
-
-
-@command("hello")
-async def hello(msg: Message):
-    await msg.edit(f"你好，{msg.raw_args or '世界'}！")
-```
+跟着[快速开始](guide/quick-start.md#第一个插件)写一条把 `.hello 小明` 改成 `你好，小明！` 的命令，或从[消息书签插件](guide/development.md)开始。把 Python 文件放进 `TeleBox/maidbox_plugins/` 后，发送 `.reload` 让 TeleBox 扫描并注册新命令。
 
 ## 文档
 
-- [快速开始](guide/quick-start.md) — 安装、`.maid status` 示例输出、离线安装与类型补全
-- [工作原理](guide/concepts.md) — 双进程架构、重载区别与事件作用域
-- [从 PagerMaid-Pyro 迁移](guide/migrate.md) — `punyencode` 对照与常见写法差异
-- [常用示例](guide/recipes.md) — 装第三方库、HTML 转义、下载媒体、定时编辑旧消息、错误处理
-- [SDK 参考](reference/sdk.md) · [Raw API](reference/raw-api.md) · [管理和排障](guide/troubleshooting.md) · [构建与发布](CONTRIBUTING.md)
+- **查接口**：[Client 与消息方法](reference/sdk.md) · [类型与枚举](reference/types.md) · [监听器与过滤器](reference/filters.md) · [Raw API](reference/raw-api.md)
+- **写插件**：[实战、媒体与会话](guide/recipes.md) · [服务与配置](guide/services.md) · [生命周期与调度](guide/scheduling.md) · [包与插件协作](guide/plugins.md)
+- **移植和升级**：[迁移指南](guide/migrate.md) · [Pyrogram 兼容性](reference/coverage.md) · [从 MaidBox 0.3 升级](guide/migrate.md#从-maidbox-0-3-升级)
+- **管理插件**：[管理命令速查](guide/troubleshooting.md#管理命令速查) · [排查加载和运行错误](guide/troubleshooting.md)
+
+## 维护者
+
+[工作原理](guide/concepts.md) · [构建与发布](maintainers/build.md) · [能力基线与发布对账](maintainers/coverage.md) · [贡献说明](CONTRIBUTING.md)

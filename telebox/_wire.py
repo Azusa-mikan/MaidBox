@@ -56,6 +56,7 @@ class Wire:
         self._queues = (OrderedDict(), OrderedDict())
         self._sizes = [0, 0]
         self._wake = asyncio.Event()
+        self._finishing = False
 
     async def _read_exact(self, size, *, eof=False):
         data = bytearray(size)
@@ -90,8 +91,10 @@ class Wire:
     async def write_handshake(self, frame):
         await self.loop.sock_sendall(self.socket, frame)
 
-    def enqueue(self, message, *, control=False):
+    def enqueue(self, message, *, control=False, large_result=False):
         frame = encode(message)
+        # Manifests can exceed the entire control lane; they must not crowd out pong/cancel.
+        control = control and not (large_result and len(frame) > CONTROL_LIMIT)
         index = int(control)
         budget = CONTROL_LIMIT if control else BUSINESS_LIMIT
         if self._sizes[index] + len(frame) > budget:
@@ -109,6 +112,11 @@ class Wire:
         frame = self._queues[index].pop(ticket, None)
         if frame is not None:
             self._sizes[index] -= len(frame)
+        return frame is not None
+
+    def finish(self):
+        self._finishing = True
+        self._wake.set()
 
     async def write(self):
         while True:
@@ -122,6 +130,8 @@ class Wire:
                         self._sizes[index] -= len(frame)
                     break
             else:
+                if self._finishing:
+                    return
                 self._wake.clear()
                 await self._wake.wait()
 

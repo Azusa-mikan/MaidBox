@@ -1,0 +1,42 @@
+@media (max-width: 767px) {
+  /* 保留可供读屏软件读取的原始列标题。 */
+  .vp-doc thead.md-rows {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .vp-doc .md-rows,
+  .vp-doc .md-rows > tr,
+  .vp-doc .md-rows > tr > td {
+    display: block;
+  }
+
+  .vp-doc .md-rows > tr {
+    padding: 10px 12px;
+  }
+
+  .vp-doc .md-rows > tr > td {
+    border: 0;
+    padding: 2px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .vp-doc .md-rows td:first-child {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .vp-doc .md-rows td[data-label]::before {
+    content: attr(data-label) '：';
+    color: var(--vp-c-text-2);
+    font-weight: 600;
+  }
+
+  .vp-doc .md-rows td code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

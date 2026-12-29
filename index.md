@@ -3,39 +3,36 @@ layout: home
 hero:
   name: MaidBox
   text: 用 Python 写 TeleBox 插件
-  tagline: TeleBox 负责连接与命令路由，插件里只写处理函数。
+  tagline: 添加自己的命令，像在 Pyrogram 里一样回复和编辑消息。
   actions:
     - theme: brand
       text: 快速开始
       link: /guide/quick-start
     - theme: alt
-      text: 工作原理
-      link: /guide/concepts
-    - theme: alt
-      text: 从 PagerMaid-Pyro 迁移
-      link: /guide/migrate
-features:
-  - title: 单文件插件
-    details: 把 .py 放进 TeleBox/maidbox_plugins/，用 @command、@listen、@cron 注册命令、监听器和定时任务。
-  - title: 自动安装运行时
-    details: 加载 maidbox.ts 后发送 .maid install，自动准备 Python 3.13 虚拟环境并安装配套的 maidbox 包。
-  - title: 依赖与类型提示
-    details: 文件顶层可调用 pip_install() 安装第三方库；maidbox 包自带 SDK 源码和类型提示。
-  - title: Raw API
-    details: SDK 未封装的 Telegram TL 方法可以通过 raw.functions 与 client.invoke() 调用。
+      text: 插件开发手册
+      link: /guide/development
 ---
+
+## 安装 MaidBox 0.4.0
+
+在运行 TeleBox 主版的 Linux 机器上准备 `uv` 和 Python 3.13+。从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
+
+由账号本人依次发送 `.reload`、`.maid install`、`.reload`，每条完成后再发下一条。这样会加载 MaidBox、从 PyPI 安装同版 `maidbox`、重新注册命令。发 `.maid status` 确认状态为「运行中」。改过前缀就把 `.` 换成你的前缀。
 
 ## 示例
 
-将下面的代码保存为 `TeleBox/maidbox_plugins/hello.py`。发送 `.reload` 注册后，发 `.hello 小明`，这条消息会被编辑为 `你好，小明！`。
+给 TeleBox 加一条统计字符数的命令。把代码保存为 `TeleBox/maidbox_plugins/chars.py`：
 
 ```python
-from telebox import Message, command
+from telebox import Message, listener
 
 
-@command("hello")
-async def hello(msg: Message):
-    await msg.edit(f"你好，{msg.raw_args or '世界'}！")
+@listener("chars")
+async def chars(msg: Message):
+    await msg.edit(f"{len(msg.raw_args)} 个字符")
 ```
 
-安装步骤见[快速开始](/guide/quick-start)，常见用法见[常用示例](/guide/recipes)。
+发 `.reload` 注册新命令，再发 `.chars 你好`。`@listener("chars")` 让这条命令调用 `chars`，`msg.raw_args` 取到 `你好`，`edit()` 把原消息改成 `2 个字符`。
+
+- **写插件**：[监听器与过滤器](/reference/filters) · [媒体与会话示例](/guide/recipes) · [Client 与消息方法](/reference/sdk) · [Raw API](/reference/raw-api)
+- **移植插件**：[Pyrogram 兼容性](/reference/coverage) · [迁移指南](/guide/migrate)

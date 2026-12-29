@@ -1,8 +1,10 @@
 # 工作原理
 
-MaidBox 由两个进程和一层事件作用域组成。
+排查命令不响应时，先区分三件事：TeleBox 有没有注册入口，Python 有没有激活处理器，这次调用的事件是否仍有效。用 `.maid status` 对照下面的阶段，完整异常看 TeleBox 的标准输出和错误日志。示例用默认前缀 `.`，改过前缀的实例请替换成实际值。
 
 ## 双进程结构
+
+收到一条插件命令时，TeleBox 先认出命令名，把参数和当时的消息内容交给 Python。处理器要编辑这条消息，Python 再把请求发回 TeleBox，由它调用 Telegram 并返回结果。
 
 <div class="mb-arch">
   <div class="mb-node">
@@ -26,47 +28,71 @@ MaidBox 由两个进程和一层事件作用域组成。
     <ol class="mb-link-list">
       <li>转发事件 / 参数 / 快照</li>
       <li>代调 Telegram API 并回传</li>
-      <li>每 5s 探活 / 自动恢复</li>
+      <li>每 5 秒探活，按需恢复</li>
     </ol>
   </div>
 
   <div class="mb-node mb-node-py">
     <div class="mb-node-title">python -m telebox（Python 子进程）</div>
-    <div class="mb-node-sub"><code>maidbox_plugins/*.py</code></div>
+    <div class="mb-node-sub"><code>maidbox_plugins/</code></div>
     <ul>
-      <li>执行 <code>@command</code> / <code>@listen</code></li>
-      <li>执行 <code>@cron</code> 定时任务</li>
-      <li>调用第三方 Python 库</li>
+      <li>执行 <code>@listener</code> 命令与监听器</li>
+      <li>执行 <code>@cron</code> 与动态调度任务</li>
+      <li>管理插件生命周期与服务</li>
     </ul>
   </div>
 </div>
 
-### 重载命令的区别
+排查两边有没有收到请求，从宿主入口 `host/maidbox.ts` 跟到 `host/worker.ts` 和 Python 的 `telebox/_runtime.py`。两边通过子进程的文件描述符 3 交换数据（IPC），标准输出和错误输出留给日志。为区分相邻的两条消息，`host/transport.ts` 在每帧开头用 4 字节标出 UTF-8 JSON 正文的字节数。每帧正文最多 1 MiB。
 
-| 改动内容 | 命令 | 原因 |
+## 静态索引与正式加载
+
+`.maid status` 里的「原生已注册」统计 TeleBox 为 Python 命令保留了多少入口，「可用命令」只算其中仍归 MaidBox 所有、Python 也有活跃处理器的命令。两个数不一致时，按启动顺序查：
+
+1. **选出运行插件的 Python。** 宿主先保留 `maid` 管理入口，再由 `host/artifact.ts` 检查目录、解释器和已安装的 `maidbox` 版本。默认使用 `maidbox/.venv/bin/python`。要换环境，把 `MAIDBOX_PYTHON` 设为解释器的绝对路径，宿主只会用这个路径。要求 Python 3.13+，包版本与宿主一致。
+2. **让 TeleBox 认出哪些词是命令。** `telebox/_scan.py` 只分析源码结构（AST），不执行插件顶层代码。宿主根据声明向 TeleBox 注册命令，再确认哪些入口实际归 MaidBox 所有。与别名或其他插件重名时，查看「命令冲突」。
+3. **加载命令对应的处理器。** 宿主启动 `python -IBu -m telebox`，传入插件目录，通过 `init` 发送协议和运行时版本、扫描清单等。Python 校验后由 `telebox/_registry.py` 加载插件，返回 `ready`。单文件直接导入；包从 `__init__.py` 开始，扫描到的子模块若没被导入，处理器不会生效。导入失败也会影响依赖该插件的其他插件。
+4. **确认 Python 能响应后再交给它处理业务。** `ready` 只表示握手已到达加载结果这一步。`host/supervisor.ts` 探测成功并选定进程后才请求激活。Python 执行 `@on_load()`，宿主再按活跃清单同步静态定时任务和 Telegram 更新订阅。
+
+### 复现扫描结果
+
+要区分「没扫到声明」和「扫到了但没加载」，可以单独打印扫描清单。在 TeleBox 根目录用 `.maid status` 显示的解释器运行，以下以默认环境为例：
+
+```sh
+maidbox/.venv/bin/python -IB -m telebox --scan maidbox_plugins
+```
+
+在输出的 JSON 里，先看 `failures` 报了哪些错误，再从 `files` 和 `plugins` 确认文件与插件入口。查命令看 `commands`，例如 `hello.py` 声明了 `hello` 命令，就在这里找对应的名称、文件、处理器和说明。查消息监听器和定时任务分别看 `listeners`、`cronTasks`。这条命令不启动服务、不安装插件依赖，也不注册命令。
+
+- 清单没有声明：查[包入口与依赖](/guide/plugins)和[监听器声明](/reference/filters)。
+- 清单有声明、状态显示「已停用」：原生入口还在，Python 已无活跃处理器。用 `.maid info <插件 ID>` 查启用状态、依赖和导入错误。
+- 状态显示「等待注册」：Python 已有处理器，TeleBox 尚无入口。用 `.reload` 更新命令表。
+
+## 重载命令的区别
+
+| 改动或故障 | 命令 | 更换范围 |
 | --- | --- | --- |
-| 修改已有命令的函数体，或增删改 `@listen` / `@cron` | `.maid reload` | 只重启 Python 子进程；新进程探活失败时保留旧进程 |
-| 新增、改名或删除 `@command` | `.reload` | 重建 TeleBox 运行时与 Telegram 客户端，同步原生命令表（否则会显示「等待注册」或「已停用」） |
-| 替换 `plugins/maidbox.ts` | `.reload` | 需要重载 Node.js 宿主插件 |
+| 修改已有处理器、监听器或定时任务 | `.maid reload <插件 ID>` | 在健康的 Python 进程内重载目标和受影响的依赖者，同步活跃清单 |
+| 需要替换整个运行时或恢复无响应进程 | `.maid reload` | 重新扫描并启动 Python 子进程，模块全局变量重新初始化 |
+| 增删、改名命令或替换 `plugins/maidbox.ts` | `.reload` | TeleBox 重新加载宿主并重建原生命令表 |
 
-::: tip 全局变量
-切换 Python 子进程后，模块里的全局变量会重新初始化。需要持久化的数据写入文件或数据库。
-:::
+要确认重载后跑的是不是旧代码，比较 `.maid status` 中重载前后的进程号（PID），再看「最近一次重载失败」。局部重载不换进程，整进程重载成功后会换 PID。两种 Python 重载都不重建原生命令表。
 
-### 并发与故障隔离
+执行 `.maid reload` 时，宿主按原进程的状态决定能否先试跑新进程：
 
-宿主限制总并发槽位为 16（其中非命令槽位 12），单次事件超时 60 秒，每 5 秒向 Python 进程探测一次健康状态。若无响应或取消后的任务连续 3 轮未退出，宿主会回收并按退避策略重启子进程。槽位占满时新来的监听事件会被丢弃（可在 `.maid status` 查看计数）。
+- **原进程健康**：先让新进程加载插件并接受首次探测。新进程启动或首次探测失败，或有加载错误且没有可用处理器时，原进程只要仍健康就继续服务。部分插件失败但仍有处理器时，宿主仍可能切换。宿主确认原进程退出后才激活新进程；一旦开始回收原进程，就不保证能切回去。
+- **无健康进程**：先回收旧进程，无法确认退出就不再启动。新进程首次探测没成功时可继续等待定期检查，此时还不能分发业务。
 
 ## 事件作用域
 
-每次触发（命令、收到的消息或定时任务）会创建独立的事件作用域，函数结束时销毁：
+处理器返回后，为什么还能读 `msg.text`，却不能再用这个 `msg` 编辑消息？文字是 Python 已经收到的快照，编辑则要靠宿主找到原消息。宿主只在本次事件内保留这份对应关系，这就是事件作用域。命令、消息监听、Telegram 更新、生命周期钩子和每次任务调度都有作用域，即便 PID 相同也不能跨事件复用旧消息的对象引用。
 
 <div class="mb-flow">
   <div class="mb-step">
     <div class="mb-step-num">1</div>
     <div class="mb-step-body">
-      <div class="mb-step-title">触发事件（命令 / 来信 / 定时任务）</div>
-      <div class="mb-step-desc">宿主为本次触发分配独立的临时引用表和临时下载目录。</div>
+      <div class="mb-step-title">触发事件（命令 / 消息 / 定时任务等）</div>
+      <div class="mb-step-desc">宿主为本次触发分配独立的引用表；仅在需要时创建临时目录。</div>
     </div>
   </div>
   <div class="mb-step-arrow" aria-hidden="true">
@@ -78,8 +104,8 @@ MaidBox 由两个进程和一层事件作用域组成。
   <div class="mb-step mb-step-active">
     <div class="mb-step-num">2</div>
     <div class="mb-step-body">
-      <div class="mb-step-title">执行你的 <code>async def</code> 处理函数</div>
-      <div class="mb-step-desc"><code>msg.text</code>、<code>msg.chat.id</code> 等快照字段随时可读；<code>msg.edit()</code>、<code>msg.download()</code>、<code>client.send_message()</code> 都在此刻有效。</div>
+      <div class="mb-step-title">Python 执行异步处理器</div>
+      <div class="mb-step-desc">读取 <code>msg.text</code> 等快照字段不走 IPC。编辑、下载或显式查询回复时，宿主按事件校验引用，再代调 Telegram。</div>
     </div>
   </div>
   <div class="mb-step-arrow" aria-hidden="true">
@@ -91,26 +117,26 @@ MaidBox 由两个进程和一层事件作用域组成。
   <div class="mb-step mb-step-end">
     <div class="mb-step-num">3</div>
     <div class="mb-step-body">
-      <div class="mb-step-title">函数返回，或满 60 秒超时取消</div>
-      <div class="mb-step-desc">清空引用表并自动删除临时下载文件。此后调用旧 <code>msg</code> 方法抛 <code>INVALID_REF</code>，脱离函数的后台任务调 <code>client</code> 抛 <code>EVENT_CLOSED</code>。</div>
+      <div class="mb-step-title">事件结束或被取消</div>
+      <div class="mb-step-desc">宿主撤销引用并回收临时资源；旧快照仍可读，但不能再用它调用 Telegram。默认持久下载的文件不会随事件删除。</div>
     </div>
   </div>
 </div>
 
-限制事件作用域是为了避免消息代理长期滞留内存、及时清理下载的临时文件，并防止热重载时旧事件操作新进程。
+`host/worker.ts` 结束事件时会关闭会话流、取消未完成调用、释放分页状态并清空引用。取消不等于 Python 协程已退出，临时文件的清理也可能晚于引用失效。
 
-- 跨事件操作同一条消息时，只保存 `msg.chat.id` 和 `msg.id`，下次用 `await client.get_messages(chat_id, message_id)` 重新获取。
-- 需要保留 `await msg.download()` 的文件时，在函数返回前复制到自己的目录。
-- 同一事件内可以用 `asyncio.gather()` 并发操作，在函数返回前 `await` 完即可。
+- **当前事件找不到这个对象**（`INVALID_REF`）：检查是否把旧事件绑定的 `Message` 或 Raw 句柄交给了后台任务。跨事件应保留消息 ID 和对话 ID，在新事件重新查询，见 [Client 与消息方法](/reference/sdk)和 [Raw API](/reference/raw-api)。
+- **调用所属的事件已经结束**（`EVENT_CLOSED`）：检查回调是否已返回、超时或因重载被取消。并发操作要在事件内等完；需要独立事件时见[生命周期与调度](/guide/scheduling)。跨重载保存数据见[插件服务与配置](/guide/services)。
 
-## 静态扫描与导入
+## 并发与故障隔离
 
-启动或重载分两阶段读取 `maidbox_plugins/`：
+**Python 还能收到请求、执行命令吗？** `.maid status` 的「IPC 往返延迟」反映宿主发出 `ping` 到收到回应花了多久，「命令分发」还要看 Python 能否执行一条内部命令。宿主每 5 秒同时做这两项探测，最多等 2 秒。写入阻塞表示请求还没写完，IPC 无响应表示没收到 `ping` 的回应，仅命令探测超时表示收到了回应但内部命令没按时成功。检查是否有同步操作长时间阻塞事件循环。手动查状态不推进定期检查的失败计数，也不验证 Telegram 网络连接。
 
-1. **静态扫描（AST）**：不执行代码，只读取直属 `.py` 文件（跳过 `_` 开头的文件和符号链接）顶层带 `@command` / `@listen` / `@cron` 的 `async def` 函数，生成声明清单供 Node.js 注册命令。
-2. **正式导入**：执行模块并校验声明与实际函数是否一致。单个文件导入失败（语法错、`pip_install` 失败或运行报错）只停用该文件，不影响其他插件。
+**为什么还在运行却漏掉消息或任务？** 看状态里的「忙碌时丢弃监听事件」和「定时任务跳过」。每个进程最多并发 16 个业务事件，其中非命令最多 12 个。满额时可能返回 `IPC_BUSY`、丢弃监听事件或跳过定时任务。同一静态任务上次未退出也会跳过。普通命令默认没有总时限，单次调用仍受超时控制；消息、更新、定时和后台事件默认限时 60 秒。
 
-因此装饰器须使用原名，命令名和 cron 表达式须为字符串字面量，辅助模块以 `_` 开头命名。
+**什么时候会自动重启？** 「连续失败」统计最近连续多少轮定期探测失败；「命令槽位」或「非命令槽位」的阻塞计数表示已取消的事件仍未退出，导致同类新事件无法执行。任一项连续达到 3 轮，宿主就会回收进程并逐步延长重试间隔。单纯忙碌不会触发这条规则。解释器或版本不符等需要人工处理的错误，先按[管理和排障](/guide/troubleshooting)修正环境。
+
+**遇到超限能直接重试吗？** `FRAME_TOO_LARGE` 表示帧正文超限；`RESULT_TOO_LARGE` 则表示操作已经执行，但结果无法回传。后者先确认 Telegram 端的实际结果，避免重试造成重复发送。
 
 <style>
 .mb-arch {

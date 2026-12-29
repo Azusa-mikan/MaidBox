@@ -51,6 +51,21 @@ test("rejects oversized, zero, invalid UTF-8, BOM, JSON arrays and truncated bod
   assert.throws(() => encode({ value: "😀".repeat(BODY_MAX / 4) }), { code: "FRAME_TOO_LARGE" });
 });
 
+test("an unencodable business result does not strand later control frames", async t => {
+  const pipe = new PausedPipe();
+  const faults: Error[] = [];
+  const transport = new Transport(pipe, () => {}, error => faults.push(error));
+  t.after(() => transport.close());
+  assert.throws(() => transport.send({ type: "result", value: 1n }), { code: "BAD_FRAME" });
+  assert.throws(() => transport.send({ toJSON: () => [] }), { code: "BAD_FRAME" });
+  const next = { type: "result", id: "call", ok: false, error: { code: "FLOOD_WAIT", message: "Flood wait", value: 23 } };
+  transport.send(next, "control");
+  await setImmediate();
+  assert.deepEqual(pipe.frames, [next]);
+  assert.deepEqual(faults, []);
+  pipe.finish!();
+});
+
 test("one writer prioritizes control after an in-progress frame and allows queued cancellation", async () => {
   const pipe = new PausedPipe();
   const transport = new Transport(pipe, () => {}, () => {});

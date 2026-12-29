@@ -1,122 +1,113 @@
 # 快速开始
 
-需要一套运行在 Linux 上、已能登录并执行命令的 [TeleBox 主版](https://github.com/TeleBoxOrg/TeleBox)（Teleproto）。
+给 [TeleBox 主版](https://github.com/TeleBoxOrg/TeleBox)（Linux、Teleproto）加一条打招呼的命令：你在 Telegram 发 `.hello 小明`，插件把这条消息改成 `你好，小明！`。
+
+下文的 Telegram 命令都由运行 TeleBox 的账号本人发送。如果改过默认前缀 `.`，请换成你的前缀。
+
+已安装 MaidBox 0.4.0？直接[写第一个插件](#第一个插件)或[设置编辑器](#编辑器类型补全)。
 
 ## 安装 MaidBox
 
-首次安装和更新都可以直接在 Telegram 里完成。用运行 TeleBox 的账号发送以下命令，下载最新版 `maidbox.ts`：
+在运行 TeleBox 的机器上准备好 `uv` 和 Python 3.13+。从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 v0.4.0 的 `maidbox.ts`，放进 `TeleBox/plugins/`。这是 TeleBox 加载的宿主插件，负责把命令和消息交给 Python。升级时先替换旧的 `maidbox.ts`；从 0.3 升级请先看[插件改动清单](./migrate.md#从-maidbox-0-3-升级)。
 
-```text
-.exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
-```
+用运行 TeleBox 的账号本人在 Telegram 里依次发送以下命令，**每条完成后再发下一条**：
 
-如果 TeleBox 所在机器没有 `curl`，也可以从 [最新 Release](https://github.com/Azusa-mikan/MaidBox/releases/latest) 手动下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
+1. `.reload` — 让 TeleBox 加载刚放进去的 `maidbox.ts`，这样才能使用 `.maid` 管理命令。
+2. `.maid install` — 从 PyPI 安装与宿主同版的 `maidbox`。这个 Python 包负责运行插件，也提供从 `telebox` 导入的类和函数。默认环境 `TeleBox/maidbox/.venv` 不存在时会自动创建；已装其他版本就更新，已是同版则跳过安装。
+3. `.reload` — 让 TeleBox 用装好的 Python 环境重新扫描插件并注册命令。上一步只安装包，不会更新命令表。
+4. `.maid status` — 确认看到 `状态：运行中`、`版本：0.4.0` 和 `运行时：maidbox==0.4.0`。如果显示「未安装」，先核对「解释器」是不是安装 `maidbox` 的环境。
 
-下载成功后，逐条发送以下命令，等每条执行完成再发下一条：
-
-1. `.reload` 加载新版 `maidbox.ts`。
-2. `.maid install` 安装或更新 Python 运行时。
-3. `.reload` 注册 Python 插件命令。
-
-> 本文用默认前缀 `.` 举例；如果你改过 TeleBox 前缀，换成自己的。
-
-`.maid install` 将与 `maidbox.ts` 同版的 `maidbox` 包安装到 `TeleBox/maidbox/.venv`。环境不存在时，用 `uv` 创建 Python 3.13 虚拟环境并预装 `pip`。机器没有 `uv` 时，创建环境所用的 `uv` 会临时下载，随后用环境里的 `pip` 安装包。
-
-从 0.2.x 或更早版本升级时，旧插件里的 `msg.args.split()` 改成 `msg.args`，直接读取参数原文则改用 `msg.raw_args`。0.1.x 的 `maidbox/runtime.pyz` 不再加载。
-
-::: details 使用已有 Python 环境
-在启动 TeleBox 的环境里设置 `MAIDBOX_PYTHON` 为 Python 3.13+ 解释器的绝对路径（例如 `/opt/my-env/bin/python`）。安装、更新、卸载 `maidbox` 和安装插件依赖都会使用这个环境。请确保有 `uv` 或该解释器的 `pip`。
+::: details 让插件在已有的 Python 环境中运行
+启动 TeleBox 时，把环境变量 `MAIDBOX_PYTHON` 设为现有 Python 3.13+ 虚拟环境的解释器绝对路径，例如 `/opt/my-env/bin/python`。已在运行的 TeleBox 需要重启才能读到新设置。再按上面的步骤安装，`maidbox` 和插件依赖都会装进这个环境。
 :::
 
-::: details 离线安装
-从同一个 Release 下载 `maidbox.ts` 和 `maidbox-*.whl`，将前者放进 `TeleBox/plugins/`，后者放到 TeleBox 根目录。准备好本地 Python 3.13 和 `uv`，在根目录执行（已有环境则跳过第一行）：
+::: details 从源码构建，或直接安装本地 wheel
+已有 `maidbox.ts` 和同版 Python 安装包（wheel）就跳过构建。要自行打包，准备 Node.js 24 和 npm，在 MaidBox 源码目录执行：
+
+```sh
+npm ci
+npm run build -- --python python3.13
+```
+
+从 `dist/` 取出这两个文件。把 `maidbox.ts` 放进 `TeleBox/plugins/`，把 wheel 放进运行 TeleBox 的系统用户的主目录。
+
+用这个用户在 **TeleBox 根目录**执行以下命令，替代 `.maid install`。第一行给插件建一个独立的 Python 环境，第二行把 wheel 装进去。已有 `maidbox/.venv` 就跳过第一行。设置了 `MAIDBOX_PYTHON` 时也跳过第一行，并把第二行的 `--python` 参数换成该解释器的路径。
+
+```sh
+uv venv --python 3.13 maidbox/.venv
+uv pip install --python maidbox/.venv/bin/python ~/maidbox-0.4.0-py3-none-any.whl
+```
+
+安装后发 `.reload` 加载宿主并注册命令，再发 `.maid status` 检查状态。
+:::
+
+::: details 完全离线安装
+如果 TeleBox 机器不能联网下载依赖，就让 `uv` 只从 `~/wheelhouse/` 安装。提前装好 `uv` 和 Python 3.13，把 `maidbox.ts` 放进 `TeleBox/plugins/`。把同版 MaidBox wheel 和它直接、间接依赖的所有 wheel 放进 `~/wheelhouse/`，选择与目标机器和 Python 版本匹配的文件。
+
+在 TeleBox 根目录执行以下命令，替代 `.maid install`。已有环境就跳过第一行；如果设置了 `MAIDBOX_PYTHON`，把第二行的 `--python` 参数换成该解释器的路径。
 
 ```sh
 uv venv --offline --python 3.13 maidbox/.venv
-uv pip install --no-index --python maidbox/.venv/bin/python ./maidbox-0.3.1-py3-none-any.whl
+uv pip install --offline --no-index --find-links ~/wheelhouse \
+  --python maidbox/.venv/bin/python ~/wheelhouse/maidbox-0.4.0-py3-none-any.whl
 ```
 
-将文件名换成实际下载的版本。使用自定义解释器时把 `--python` 后的路径换成 `MAIDBOX_PYTHON` 指定的路径。安装后发送 `.reload`。
+插件通过 `__requires__` 或 `pip_install()` 安装的额外依赖也要提前装到同一环境。安装后发 `.reload` 注册命令，再发 `.maid status` 检查状态。
 :::
 
 ## 第一个插件
 
-::: warning 权限
-Python 插件以 TeleBox 的系统用户权限运行，只加载来源可信的文件。
-:::
-
-将以下代码保存为 `TeleBox/maidbox_plugins/hello.py`：
+在 `.maid status` 显示的插件目录中创建 `hello.py`，默认路径是 `TeleBox/maidbox_plugins/hello.py`。插件以运行 TeleBox 的系统用户权限执行，只放入可信代码。
 
 ```python
-from telebox import Message, command
+from telebox import Message, ParseMode, listener
 
 
-@command("hello")
+@listener("hello", description="向指定的人打招呼")
 async def hello(msg: Message):
-    """向指定的人打招呼。"""
-    await msg.edit(f"你好，{msg.raw_args or '世界'}！")
+    name = msg.raw_args or "世界"
+    await msg.edit(f"你好，{name}！", parse_mode=ParseMode.DISABLED)
 ```
 
-发送 `.hello 小明 小红` 时，`msg.raw_args` 是 `"小明 小红"`，`msg.args` 是 `["小明", "小红"]`。
-
-目录结构：
-
-```text
-TeleBox/
-├── plugins/
-│   └── maidbox.ts
-├── maidbox/
-│   └── .venv/
-└── maidbox_plugins/
-    └── hello.py
-```
+- **收到哪条命令时运行？** `@listener("hello", ...)` 让 `.hello` 调用下面的函数。命令名不带前缀，`description` 写这条命令的说明。
+- **怎么取名字？** 想保留命令后面的整段文字就读 `msg.raw_args`，想按空白分开就读 `msg.args`。发 `.hello 小明 小红` 时，前者是 `"小明 小红"`，后者是 `["小明", "小红"]`。
+- **改哪条消息？** `msg.edit()` 直接修改你发的命令，不另发消息。要让名字里的格式标记原样显示，就传 `parse_mode=ParseMode.DISABLED`。
 
 ## 注册与验证
 
-1. 发送 `.reload`，将 `hello` 注册到 TeleBox 命令表。
-2. 发送 `.maid status`，正常输出如下：
+1. 保存文件还不会让 TeleBox 识别 `.hello`。再发一次 `.reload`，让 TeleBox 重新扫描插件并注册新命令。
+2. 要确认加载的是刚写的文件，发 `.maid info hello`，检查入口是 `hello.py`、状态是「已启用」。这里的 `hello` 是插件 ID，默认取文件名去掉 `.py` 的部分。
+3. 发送 `.hello 小明`，这条消息会原地变成 `你好，小明！`。只发 `.hello`，则变成 `你好，世界！`。
 
-```text
-MaidBox 运行状态
-状态：运行中
-版本：0.3.1
-PID：12345，运行时间：12 秒
-内存占用 (RSS)：32.4 MiB
-Python：3.13.14
-解释器：/path/to/TeleBox/maidbox/.venv/bin/python
-运行时：maidbox==0.3.1
-插件目录：/path/to/TeleBox/maidbox_plugins
-加载成功：1，失败：0
-原生已注册：1，可用命令：1，消息监听器：0，定时任务：0
-IPC 往返延迟：0.42 ms，命令分发：正常
-最近定期检查：2 秒前，连续失败：0/3
-执行中任务：0，待响应请求：0
-```
+只改现有命令的行为，重新加载插件就够了。把 `你好` 改成 `早上好`，保存后发 `.maid reload hello`，再发 `.hello 小明`，这次会看到 `早上好，小明！`。
 
-3. 发送 `.hello 小明`，这条消息会被编辑为：
+要重启整个 Python 进程，发 `.maid reload`。这两种重载都不会更新 TeleBox 的命令表。**新增、删除或重命名命令后，发 `.reload`。**
 
-```text
-你好，小明！
-```
-
-::: tip 排查
-如果状态不是「运行中」，看 `.maid status` 里的失败阶段；完整 Python 异常在 TeleBox 进程的标准输出 / 日志里。对照表见[管理和排障](./troubleshooting.md)。
-:::
+没看到预期结果？用 `.maid list` 确认插件是否在列表中，再看 `.maid status` 的加载失败原因或命令冲突。完整异常在 TeleBox 进程日志中，见[管理和排障](./troubleshooting.md)。
 
 ## 编辑器类型补全
 
-在 TeleBox 所在机器上开发，直接在编辑器里选择 `.maid status` 显示的解释器。`maidbox` 已包含 SDK 源码、类型存根和 Raw API 补全。
+想在输入 `msg.` 时看到可用方法、在写 `msg.edit()` 时看到参数提示，给编辑器选一个装有 `maidbox` 的 Python 环境。代码里导入的是 `telebox`。
 
-单独开发时，在 Python 3.13+ 的项目中安装：
+`maidbox` 已包含 SDK 源码、类型存根和 Raw API 补全。如果项目还依赖旧的 `maidbox-stubs`，先移除它，以免遮住包内的类型提示。
+
+- **直接在 TeleBox 机器上编辑**：在编辑器里选择 `.maid status` 显示的解释器，无需再装一份。
+- **在本地单独开发**：为让本地提示和实际运行的接口一致，在本地 Python 3.13+ 环境中从 PyPI 安装 `.maid status` 显示的同版 `maidbox`。例如在 `uv` 项目根目录执行：
+
+  ```sh
+  uv add --dev maidbox==0.4.0
+  ```
+
+  在编辑器里选择该项目的虚拟环境。写好后把插件复制到 TeleBox 机器的 `maidbox_plugins/`，再按[注册与验证](#注册与验证)加载。
+
+::: details 在本地用自建的 wheel 开发
+把与 TeleBox 上配套的 wheel 复制到本机主目录，在本地 `uv` 项目根目录改用以下命令，然后在编辑器里选择该项目的虚拟环境：
 
 ```sh
-uv add --dev maidbox
+uv add --dev ~/maidbox-0.4.0-py3-none-any.whl
 ```
-
-如果旧环境中装过 `maidbox-stubs`，先从项目依赖移除它；通过 `uv pip` 安装的可执行 `uv pip uninstall maidbox-stubs`。旧存根会优先于新包内的类型提示。代码仍写 `from telebox import Message, command`。
+:::
 
 ## 下一步
 
-- [工作原理](./concepts.md) — 双进程架构、重载区别与事件作用域
-- [从 PagerMaid-Pyro 迁移](./migrate.md) — 旧插件对照
-- [常用示例](./recipes.md) — 常见功能写法
+跟着[插件开发手册](./development.md)写一个消息书签插件，或查[监听器与过滤器](../reference/filters.md)，让插件处理符合条件的消息。

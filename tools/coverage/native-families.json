@@ -1,0 +1,74 @@
+{
+  "forum": {
+    "note": "论坛设置、主题、置顶顺序；Raw 的 peer/频道范围与话题权限须单独检查。",
+    "members": "createForumTopic editForumTopic updatePinnedForumTopic reorderPinnedForumTopics getForumTopics getForumTopicsByID toggleForum toggleViewForumAsMessages",
+    "raw_namespaces": ["messages", "channels"]
+  },
+  "stories": {
+    "note": "限时动态的读取、查看状态、反应与变更；发送/编辑无法安全转译所需媒体时保留实际排除。",
+    "members": "sendStory editStory deleteStories toggleStoriesPinned canSendStory getAllStories getPeerStories getStoriesByID getPinnedStories getStoriesArchive readStories incrementStoryViews getStoryViewsList exportStoryLink sendStoryReaction",
+    "raw_namespaces": ["stories"],
+    "raw_aliases": {"toggleStoriesPinned": ["stories.togglePinned"], "sendStoryReaction": ["stories.sendReaction"]}
+  },
+  "community": {
+    "note": "社区及成员、链接申请、通知；列表迭代封装不等同于 Raw 单页。",
+    "members": "createCommunity getCommunity getJoinedCommunities getCommunityPeers setCommunityPeerLink setCommunityCollapsed iterCommunityPeerLinkRequests getCommunityPeerLinkRequests setCommunityPeerLinkRequestApproval setAllCommunityPeerLinkRequestsApproval setCommunityParticipantBanned getCommunityParticipantJoinedChats pinCommunity getCommunityNotifySettings updateCommunityNotifySettings",
+    "raw_namespaces": ["communities"],
+    "raw_aliases": {"createCommunity": ["communities.create"], "setCommunityPeerLink": ["communities.togglePeerLink"], "setCommunityCollapsed": ["communities.toggleCommunityCollapsedInDialogs"], "iterCommunityPeerLinkRequests": ["communities.getPeerLinkRequests"], "getCommunityPeerLinkRequests": ["communities.getPeerLinkRequests"], "setCommunityPeerLinkRequestApproval": ["communities.togglePeerLinkRequestApproval"], "setAllCommunityPeerLinkRequestsApproval": ["communities.toggleAllPeerLinkRequestApproval"], "setCommunityParticipantBanned": ["communities.toggleParticipantBanned"], "getCommunityParticipantJoinedChats": ["communities.getParticipantJoinedChats"], "getCommunityNotifySettings": ["account.getNotifySettings"], "updateCommunityNotifySettings": ["account.updateNotifySettings"]}
+  },
+  "draft_and_scheduled": {
+    "note": "命令的未来发送与已存在定时消息的查询/发送/删除；清空草稿不等于清空聊天。",
+    "members": "getScheduledMessages sendScheduledMessages deleteScheduledMessages saveDraft clearDraft clearAllDrafts",
+    "raw_namespaces": ["messages"],
+    "raw_aliases": {"getScheduledMessages": ["messages.getScheduledMessages", "messages.getScheduledHistory"], "clearDraft": ["messages.saveDraft"]}
+  },
+  "stickers": {
+    "note": "包资料、最近/收藏、安装与清理；不将高阶上传和任意 Raw 文件票据等同。",
+    "members": "getStickerSet getAllStickers installStickerSet uninstallStickerSet getRecentStickers saveRecentSticker clearRecentStickers getFavedStickers faveSticker",
+    "raw_namespaces": ["messages"]
+  },
+  "translation_and_reads": {
+    "note": "翻译、查看量、已读日期和读者是不同接口，权限与隐私可能使结果为空。",
+    "members": "translateText getMessagesViews getOutboxReadDate getMessageReadParticipants markAsRead getReactionUsers",
+    "raw_namespaces": ["messages"],
+    "raw_aliases": {"getReactionUsers": ["messages.getMessageReactionsList"], "markAsRead": ["messages.readHistory", "channels.readHistory"]},
+    "high": {"markAsRead": ["Client.read_chat_history"]}
+  },
+  "message_and_chat": {
+    "note": "消息定位、讨论、历史、加入/离开、文件与会话组织；只有列出的高阶路径纳入映射。",
+    "members": "getCommentData getMessageByLink getRichMessage getDialogs leaveChannel deleteHistory getAdminLog checkChatInvite getDialogFilters updateDialogFilter updateDialogFiltersOrder downloadFile downloadProfilePhoto uploadFile",
+    "raw_namespaces": ["messages", "channels", "upload"],
+    "raw_aliases": {"getCommentData": ["messages.getDiscussionMessage"], "getMessageByLink": ["messages.getMessages", "channels.getMessages"], "getRichMessage": ["messages.getMessages", "channels.getMessages"], "getDialogs": ["messages.getDialogs"], "getAdminLog": ["channels.getAdminLog"], "downloadFile": ["upload.getFile"], "uploadFile": ["upload.saveFilePart", "upload.saveBigFilePart"]},
+    "high": {"getCommentData": ["Client.get_discussion_message", "Client.get_discussion_replies"], "getDialogs": ["Client.get_dialogs"], "leaveChannel": ["Client.leave_chat"], "getAdminLog": ["Client.get_chat_event_log"], "downloadFile": ["Client.download_media", "Client.stream_media"], "downloadProfilePhoto": ["Client.get_chat_photos", "Client.download_media"], "uploadFile": ["Client.save_file"]}
+  },
+  "profile_privacy_and_notifications": {
+    "note": "资料、通知、在线和隐私设置；账号自身管理与普通业务区分。",
+    "members": "updateStatus updateProfilePhoto getUserPhotos getBlocked getPrivacy setPrivacy getNotifySettings updateNotifySettings getAccountTTL setAccountTTL getGlobalPrivacySettings setGlobalPrivacySettings",
+    "raw_namespaces": ["account", "contacts", "photos"],
+    "raw_aliases": {"updateProfilePhoto": ["photos.updateProfilePhoto", "photos.uploadProfilePhoto"], "getBlocked": ["contacts.getBlocked"]},
+    "high": {"getUserPhotos": ["Client.get_chat_photos"], "updateProfilePhoto": ["Client.set_profile_photo"]}
+  },
+  "bot_interactions": {
+    "note": "用户出站互动可用；管理 Bot 凭据、专用数据和发起权限看 Raw 排除及角色约束。",
+    "members": "inlineQuery setBotCommands getBotCommands resetBotCommands setBotInfo getBotInfo setBotMenuButton getBotMenuButton addBotUsername removeBotUsername checkBotUsername setBotVerification",
+    "raw_namespaces": ["bots", "messages"],
+    "raw_aliases": {"inlineQuery": ["messages.getInlineBotResults", "messages.sendInlineBotResult"]},
+    "high": {"inlineQuery": ["Client.get_inline_bot_results", "Client.send_inline_bot_result", "Client.request_callback_answer"]}
+  },
+  "authentication_and_sessions": {
+    "note": "认证、登录流程、授权会话、两步验证、重连归 TeleBox；不对插件开放。",
+    "members": "constructor start checkAuthorization logOut signInUser signInUserWithQrCode sendCode sendVerifyEmailCode verifyEmail resetLoginEmail signInWithPassword signInBot signInWithWebToken updateTwoFaSettings resetAuthorization getAuthorizations connect _switchDC getDC _handleReconnect isBot isUserAuthorized",
+    "excluded": true
+  },
+  "funds": {
+    "note": "钱包、交易、资产、转账、连接与资金域接口不纳入桥接；测试余额样本使用独立 HTTP 假服务。",
+    "members": "getWallet getWalletAddresses iterWalletTransactions getWalletTransactions getWalletTransactionsById getWalletTransactionsByHash iterWalletNfts getWalletNfts sendWalletTransfer getTonConnectSessions closeTonConnectSession getCurrencyRates",
+    "excluded": true
+  },
+  "infrastructure": {
+    "note": "原生连接、低层发送、解析格式设置和处理器不直接暴露；使用安全 Raw invoke、Python 格式化、@listener 或 @plugins.on。",
+    "members": "updates buildReplyMarkup parseMode setParseMode _sanitizeParseMode on addEventHandler removeEventHandler listEventHandlers catchUp invoke invokeWithSender api getInputEntity getPeerId _getInputDialog _getInputNotify _getResponseMessage",
+    "excluded": true,
+    "high": {"invoke": ["Client.invoke"], "getInputEntity": ["Client.resolve_peer"]}
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "official.idna": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:idna/main.py (local://pgmsamples.json)",
+    "cases": {
+      "inputs": ["punyencode/punydecode 优先显式输入，再显式 await 取回复；空参和非法输入分别显示错误。", ["framework.listener", "Message.obtain_message", "Message.get_reply_message"]],
+      "edit": ["Unicode 往返并原地编辑，反引号格式生效，原快照不突变。", ["Message.edit", "decision.05", "decision.06"]]
+    },
+    "excluded": {"PGM 同步 obtain_message": "改成 await；不引入隐式 IPC 或 PagerMaid 运行时。"}
+  },
+  "official.atadmins": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:atadmins/main.py (local://pgmsamples.json)",
+    "cases": {
+      "page_admins": ["按 ADMINISTRATORS 懒分页遍历，排除 Bot 和已删除用户，空结果原地显示提示。", ["Client.get_chat_members", "field.ChatMember.user", "field.User.is_bot", "field.User.is_deleted", "Message.edit"]],
+      "mention_and_cleanup": ["发送人名链接，回复原被引用消息而不是命令，安全删除命令。", ["field.User.mention", "Client.send_message", "field.Message.reply_to_message_id", "Message.safe_delete"]]
+    },
+    "excluded": {}
+  },
+  "official.getstickers": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:getstickers/main.py (local://pgmsamples.json)",
+    "cases": {
+      "select": ["从回复 Sticker 或实体拿到包/自定义 emoji，空结果或无贴纸包走错误分支。", ["Message.get_reply_message", "field.Message.sticker", "field.Sticker.set_name", "field.MessageEntity.document_id", "Client.get_custom_emoji_stickers", "raw.messages.getStickerSet"]],
+      "export": ["多文件下载能绑定不透明句柄，更新进度，按动画/视频/普通贴纸区分，ZIP 上传保留回复目标并清理。", ["Client.download_media", "Client.send_document", "field.Sticker.file_id", "field.Sticker.is_animated", "field.Sticker.is_video", "Message.edit", "Message.safe_delete", "framework.data_dir"]]
+    },
+    "excluded": {"working_dir/safe_remove": "改用 data_dir/标准文件清理；仅提交无账号凭据的素材夹具。"}
+  },
+  "official.chat_transfer": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:chat_transfer/main.py (local://pgmsamples.json)",
+    "cases": {
+      "export": ["分页取 dialogs，只导出普通群/超级群/频道；CSV 保留标题、ID、用户名、人数，发附件和清理。", ["Client.get_dialogs", "Client.send_document", "field.Dialog.chat", "field.Chat.type", "field.Chat.members_count", "Message.safe_delete"]],
+      "import": ["回复导出 CSV，或从参数取用户名；加入群组，统计成功/无效/不存在；FloodWait value 可由业务等待。", ["Message.get_reply_message", "Message.download", "Client.join_chat", "error.FloodWait", "error.UsernameInvalid", "error.UsernameNotOccupied"]]
+    },
+    "excluded": {"自动加入真实群聊": "离线使用可控输入与宿主替身，只有授权实机可执行外部操作。"}
+  },
+  "official.audio_to_voice": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:audio_to_voice/main.py (local://pgmsamples.json)",
+    "cases": {
+      "convert": ["回复受控音频/文档，用持久化路径下载，触发输入校验，上传 voice 到正确会话、记录进度并清理。", ["Message.get_reply_message", "field.Message.audio", "field.Message.document", "Message.download", "Client.send_voice", "Message.edit", "Message.safe_delete"]]
+    },
+    "excluded": {"外部编解码器/音频内容": "不是桥能力；使用离线生成的夹具，不取得外部音乐。"}
+  },
+  "official.clean_member": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:clean_member/main.py (local://pgmsamples.json)",
+    "cases": {
+      "conversation": ["自己与调用者权限检查、按对话过滤多轮澄清、清理途中可取消或超时。", ["Client.get_me", "Client.get_chat_member", "field.ChatMember.status", "field.ChatMember.privileges", "Client.conversation", "Conversation.get_response", "Message.edit", "Message.safe_delete"]],
+      "dry_run": ["分页成员与历史搜索、计数准确；仅查找时绝不发动封禁。", ["Client.get_chat_members", "Client.search_messages", "Client.search_messages_count"]],
+      "ban": ["允许时按指定 UTC 期限封禁，权限不足、无法处理的成员、FloodWait 分支独立。", ["Client.ban_chat_member", "error.FloodWait", "error.ChatAdminRequired", "error.UserAdminInvalid", "error.PeerIdInvalid", "error.BadRequest"]]
+    },
+    "excluded": {"真实群成员清理": "以模拟对象验收，未授权不执行真实封禁。"}
+  },
+  "official.get_status": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:get_status/main.py (local://pgmsamples.json)",
+    "cases": {
+      "profiles": ["me 快照/身份和会员判断；自己、被回复者分别通过 Raw GetUsers，空状态、永久、限时、过期和 DocumentInvalid 分支。", ["field.Client.me", "Client.get_me", "Client.resolve_peer", "Message.get_reply_message", "field.User.is_premium", "raw.users.getUsers", "error.DocumentInvalid"]],
+      "custom_emoji": ["用超过 2^53 的 document_id 格式化富文本，校验时间/时区与原地编辑。", ["field.Message.entities", "Message.edit", "decision.05"]]
+    },
+    "excluded": {"预取 reply_to_message": "显式 await；Raw 构造及状态类型按当前 TL layer 迁移，不仿造旧层字段。"}
+  },
+  "official.keyword": {
+    "source": "TeamPGM/PagerMaid_Plugins_Pyro:keyword/main.py (local://pgmsamples.json)",
+    "cases": {
+      "state": ["添加/删除/列出规则和群组继承；命令、来信监听不串线，出站消息不回环；重启状态不丢。", ["framework.listener", "event.new_message", "filter.incoming", "framework.storage", "Message.edit"]],
+      "actions": ["匹配正则，回复到正确消息并延迟删；限制与封禁动作按规则区分，检查权限失败。", ["filter.regex", "Message.reply", "Message.delay_delete", "Client.restrict_chat_member", "Client.ban_chat_member"]]
+    },
+    "excluded": {"PGM sqlite/task helper/Link 私有路径": "使用 MaidBox 持久存储和调度；按公开富文本或提及 API 替换私有 helper。"}
+  },
+  "user.hourly_bio": {
+    "source": "用户提供的场景摘要；没有读取插件或账号资料",
+    "cases": {
+      "rotation": ["模拟整点触发，简介轮换；重载只留单任务，依宿主时区。", ["framework.cron", "Client.update_profile", "framework.registry"]],
+      "premium": ["会员与非会员分支按规则限制资料更新，拒绝时不盲重试；验收不得改实际资料。", ["field.Client.me", "field.User.is_premium", "Client.update_profile", "error.FloodWait"]]
+    },
+    "excluded": {"真实简介及当前账号状态": "通过独立 fixture 注入。"}
+  },
+  "user.minute_last_name": {
+    "source": "用户提供的场景摘要；没有读取插件或账号资料",
+    "cases": {
+      "clock": ["模拟分钟跳转与重载，按预期更新 last_name；省略 first_name 等字段而不意外覆盖；可取消且限流可见。", ["framework.cron", "framework.scheduler", "Client.update_profile", "error.FloodWait"]]
+    },
+    "excluded": {"真实账号改名": "离线拦截 Telegram；不读取现有名字。"}
+  },
+  "user.http_balance": {
+    "source": "用户提供的场景摘要；没有读取插件或账号资料",
+    "cases": {
+      "inject": ["按类型注入 HTTP 客户端、自由参数顺序；假服务返回余额、拒绝或超时，报告错误不泄漏凭据，卸载关闭。", ["framework.http", "framework.inject", "framework.on_unload", "framework.listener", "Message.edit"]]
+    },
+    "excluded": {"真实资金接口与密钥": "只用模拟响应，绝不桥接资金 Raw。"}
+  },
+  "user.bot_resource": {
+    "source": "用户提供的场景摘要；没有读取插件或账号资料",
+    "cases": {
+      "relay": ["从回复资源显式取消息，送到指定 Bot；进度与最终结果顺序正确，其他会话/非匹配不抢占。", ["Message.get_reply_message", "Message.copy", "Client.ask", "Client.conversation", "Conversation.get_response", "filter.regex"]],
+      "timeout_and_edit": ["超时清理等待，再懒分页查 Bot 历史；找到就原地编辑富文本返回新快照，找不到走错误/提示且不会重发。", ["Client.search_messages", "Client.get_chat_history", "Message.edit", "decision.05", "decision.06", "decision.10"]]
+    },
+    "excluded": {"真实 Bot/真实资源": "用受控对话、伪造历史和无凭据合成媒体元数据。"}
+  },
+  "third_party.netease": {
+    "source": "主代理转述作者提供的第三方 PGM 样本；未读取本地插件",
+    "cases": {
+      "query": ["关键词、URL、ID 分流；建立 conversation、发消息、mark_as_read，再在响应中排除‘搜索中...’。", ["Client.conversation", "Conversation.send_message", "Conversation.mark_as_read", "Conversation.get_response", "filter.regex"]],
+      "callback_audio": ["从首行首个按钮取 callback_data，用户侧发回调；只匹配 audio 响应，copy 回原会话/话题且安全删除。", ["field.Message.reply_markup", "field.InlineKeyboardMarkup.inline_keyboard", "field.InlineKeyboardButton.callback_data", "Client.request_callback_answer", "filter.audio", "Message.copy", "Message.safe_delete"]],
+      "no_button": ["没有按钮时用响应 text.html 原地编辑；保留实体语义和新旧两个快照。", ["field.Message.text", "field.RichText.html", "Message.edit", "decision.05", "decision.06"]]
+    },
+    "excluded": {"音乐获取/下载/真实 Bot": "只测请求顺序、消息元数据、回包、分支和目标话题；不取得、传输或重建歌曲。"}
+  }
+}

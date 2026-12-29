@@ -1,65 +1,28 @@
-# 构建与发布
+# 参与 MaidBox 开发
 
-安装和使用现成产物不需要 Node.js。只有从源码打包 MaidBox，或自行构建这个文档站时，才需要以下操作。
+修改 TeleBox 宿主看 `host/`，修改 Python 运行时或 SDK 看 `telebox/`。排查启动、重载和对象失效问题，先读[工作原理](guide/concepts.md)。构建脚本、生成器和独立的能力核对清单在 `tools/`，测试和配套数据在 `tests/`。请使用 [MaidBox 仓库](https://github.com/Azusa-mikan/MaidBox)目标分支的完整源码。
 
-## 自动发布（GitHub Releases + PyPI）
-
-在 `0.x` 阶段，修复问题、小功能、新增常量和兼容的 SDK 补充只升补丁号（如 `0.3.0` → `0.3.1`）。重大功能、架构调整或破坏性 API 变更才升次版本号。
-
-首次发布前，在 [PyPI Publishing](https://pypi.org/manage/account/publishing/) 添加 GitHub Pending Publisher：项目 `maidbox`，所有者 `Azusa-mikan`，仓库 `MaidBox`，工作流 `release.yml`，Environment 留空。
-
-推送与 `package.json` 和 `pyproject.toml` 版本匹配的 `v<版本>` 标签后，GitHub Actions（`.github/workflows/release.yml`）会：
-
-1. 构建 `maidbox.ts` 和 `maidbox` wheel，在隔离环境安装 wheel，验证插件扫描和子进程通信；
-2. 通过 Trusted Publishing（OIDC）将 `maidbox` 发布到 PyPI；
-3. 将宿主插件和同版 wheel 上传到 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases)。
+只安装正式版不必构建。按[快速开始](guide/quick-start.md#安装-maidbox)从 GitHub Releases 下载 `maidbox.ts` 放入 `TeleBox/plugins/`，由账号本人依次执行 `.reload`、`.maid install`、`.reload`。宿主会从 PyPI 安装同版 `maidbox`。
 
 ## 本地构建 MaidBox 产物
 
-准备 Linux、Node.js 24、npm、`uv` 和 Python 3.13+。在仓库根目录运行：
+要把当前代码打包成一对可安装的宿主和 Python wheel，在 Linux 上准备 Node.js 24、npm、`uv` 和 Python 3.13+，在仓库根目录执行：
 
 ```sh
 npm ci
 npm run build -- --python python3.13
 ```
 
-| `dist/` 里的产物 | 用途 |
-| --- | --- |
-| `maidbox.ts` | 放进 `TeleBox/plugins/` |
-| `maidbox-<版本>-py3-none-any.whl` | 离线安装到 Python 环境，包含运行时、SDK 和类型存根 |
-
-::: details 何时需要加 `--telebox-root`？
-普通打包直接使用仓库里已有的 SDK 与存根。只有修改了 SDK/Raw 生成规则时，才加 `--telebox-root "$TELEBOX_ROOT"` 从装好依赖的 TeleBox 重新生成（当前目标：Teleproto **1.236.0**）。
-:::
+本地开发或离线部署时，配套使用 `dist/` 里同次构建的宿主和 wheel。普通构建不重新生成 SDK；改动接口或升级上游时见[构建与发布](maintainers/build.md)。
 
 ### 隔离制品检查
 
-把 `TELEBOX_ROOT` 指向一个装好依赖的 TeleBox 根目录，运行：
+要确认打包没有漏文件、wheel 能安装、TeleBox 能加载宿主，按[隔离制品检查](maintainers/build.md#隔离制品检查)在临时环境里验证。需要一份已安装依赖的 TeleBox 源码。
 
-```sh
-npm run check:artifacts -- --telebox-root "$TELEBOX_ROOT" --python python3.13
-```
+## 自动发布（GitHub Releases + PyPI）
 
-该检查在临时虚拟环境中验证 wheel 内容、SDK 导入和扫描清单，再用 TeleBox 加载器加载 `maidbox.ts`，从本地 wheel 验证卸载、重装及命令注册，无需登录 Telegram。
+推送版本标签会启动[发布工作流](.github/workflows/release.yml)，将 wheel 发布到 PyPI，再把宿主和 wheel 上传到 GitHub Releases。工作流不执行严格对账，推送前先完成[独立对账](maintainers/coverage.md)和[正式发布检查](maintainers/build.md#正式发布检查)。
 
 ## 部署文档站（Cloudflare Pages）
 
-本地命令：
-- `npm run docs:dev` — 开发热更新预览
-- `npm run docs:build` — 构建静态站到 `.vitepress/dist/`
-- `npm run docs:preview` — 预览 `.vitepress/dist/`
-
-::: tip 别混淆两个构建命令
-`npm run docs:build` 只构建 VitePress 文档站；`npm run build` 才会打包 `maidbox.ts` 和 `maidbox` wheel。
-:::
-
-在 [Cloudflare Pages Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/) 中连接仓库后填写：
-
-| 选项 | 值 |
-| --- | --- |
-| 根目录 | 留空（仓库根目录） |
-| 构建命令 | `npm run docs:build` |
-| 输出目录 | `.vitepress/dist` |
-| Node.js | 自动读取根目录 `.node-version` |
-
-使用 `*.pages.dev` 根路径或独立域名时，保留 VitePress 默认 `base`。也可以本地构建后用 [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) 手动上传 `.vitepress/dist`。
+边改边预览用 `npm run docs:dev`，生成可部署的静态站点用 `npm run docs:build`。部署参数和上传方式见[文档站部署](maintainers/build.md#文档站部署)。

@@ -1,0 +1,2133 @@
+{
+  "teleproto": "1.236.0",
+  "native": {
+    "getMe": {"overload": 1, "omit": ["inputPeer"]},
+    "contacts.Block": {"name": "block_user", "omit": ["myStoriesFrom"], "rename": {"id": "user_id"}, "docFrom": "block"},
+    "contacts.Unblock": {"name": "unblock_user", "omit": ["myStoriesFrom"], "rename": {"id": "user_id"}, "docFrom": "unblock"}
+  },
+  "methods": {
+    "add_chat_members": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_ids", "Peer | list[Peer]"],
+        ["forward_limit", "int", "100"]
+      ],
+      "returns": "bool",
+      "doc": "Invite one or more users to a group or channel."
+    },
+    "add_contact": {
+      "domain": "accounts",
+      "args": [
+        ["user_id", "Peer"],
+        ["first_name", "str"],
+        ["last_name", "str", "''"],
+        ["phone_number", "str", "''"],
+        ["share_phone_number", "bool", "False"]
+      ],
+      "returns": "User",
+      "doc": "Save a Telegram user to the address book."
+    },
+    "approve_all_chat_join_requests": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Approve all pending requests, optionally for a particular invite link."
+    },
+    "approve_chat_join_request": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Approve a user's pending request to join a chat."
+    },
+    "archive_chats": {
+      "domain": "chats",
+      "args": [
+        ["chat_ids", "Peer | list[Peer]"]
+      ],
+      "returns": "bool",
+      "doc": "Move the supplied chats into the archive."
+    },
+    "ban_chat_member": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"],
+        ["until_date", "datetime", "_EPOCH"]
+      ],
+      "returns": "Message | bool",
+      "doc": "Ban a member until the specified date; the epoch means indefinitely."
+    },
+    "copy_media_group": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["from_chat_id", "Peer"],
+        ["message_id", "int"],
+        ["captions", "list[str] | str | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"]
+      ],
+      "returns": "list[Message]",
+      "doc": "Copy a complete album to another chat, without a forward attribution.",
+      "extra": {
+        "captions_entities": "list[list[MessageEntity] | None]"
+      }
+    },
+    "copy_message": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["from_chat_id", "Peer"],
+        ["message_id", "int"],
+        ["caption", "str | None", "None"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message | None",
+      "doc": "Copy a message without forward attribution; return None for service or game messages that cannot be copied."
+    },
+    "create_channel": {
+      "domain": "chats",
+      "args": [
+        ["title", "str"],
+        ["description", "str", "''"]
+      ],
+      "returns": "Chat",
+      "doc": "Create a broadcast channel."
+    },
+    "create_chat_invite_link": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["name", "str | None", "None"],
+        ["expire_date", "datetime | None", "None"],
+        ["member_limit", "int | None", "None"],
+        ["creates_join_request", "bool | None", "None"]
+      ],
+      "returns": "ChatInviteLink",
+      "doc": "Create an additional invite link with optional expiry, usage limit or join approval."
+    },
+    "create_group": {
+      "domain": "chats",
+      "args": [
+        ["title", "str"],
+        ["users", "Peer | list[Peer]"]
+      ],
+      "returns": "Chat",
+      "doc": "Create a basic group with the initial members."
+    },
+    "create_supergroup": {
+      "domain": "chats",
+      "args": [
+        ["title", "str"],
+        ["description", "str", "''"]
+      ],
+      "returns": "Chat",
+      "doc": "Create a supergroup."
+    },
+    "decline_all_chat_join_requests": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Decline pending requests, optionally restricted to a single invite link."
+    },
+    "decline_chat_join_request": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Decline a user's pending request to join a chat."
+    },
+    "delete_channel": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Delete a channel administered by the current account."
+    },
+    "delete_chat_admin_invite_links": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["admin_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Delete the revoked links created by an administrator."
+    },
+    "delete_chat_invite_link": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str"]
+      ],
+      "returns": "bool",
+      "doc": "Remove a previously revoked invitation link."
+    },
+    "delete_chat_photo": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Remove the current chat photo."
+    },
+    "delete_contacts": {
+      "domain": "accounts",
+      "args": [
+        ["user_ids", "Peer | list[Peer]"]
+      ],
+      "returns": "User | None | list[User | None]",
+      "doc": "Remove users from the address book; preserve the scalar or collection form of the selection.",
+      "overloads": [
+        {
+          "types": {
+            "user_ids": "Peer"
+          },
+          "returns": "User | None"
+        },
+        {
+          "types": {
+            "user_ids": "list[Peer]"
+          },
+          "returns": "list[User | None] | None"
+        }
+      ]
+    },
+    "delete_messages": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_ids", "int | Iterable[int]"],
+        ["revoke", "bool", "True"]
+      ],
+      "returns": "int",
+      "doc": "Delete selected messages and return the affected count."
+    },
+    "delete_profile_photos": {
+      "domain": "accounts",
+      "args": [
+        ["photo_ids", "str | list[str]"]
+      ],
+      "returns": "bool",
+      "doc": "Remove one or more of the current account's profile photos."
+    },
+    "delete_supergroup": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Delete a supergroup administered by the current account."
+    },
+    "delete_user_history": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Remove all messages from a given member in a supergroup."
+    },
+    "download_media": {
+      "domain": "media",
+      "args": [
+        ["message", "Message | Media | RawDocument | str"],
+        ["file_name", "str | PathLike[str]", "'downloads/'"],
+        ["in_memory", "bool", "False"],
+        ["block", "bool", "True"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"],
+        ["*"],
+        ["temporary", "bool", "False"],
+        ["timeout", "float | None", "None"]
+      ],
+      "returns": "str | BinaryIO | None",
+      "doc": "Download media to disk, to an event-local temporary file, or to an in-memory file. Progress callbacks receive current bytes, total bytes and progress_args. A stopped transfer returns None.",
+      "local": ["progress", "progress_args", "timeout"]
+    },
+    "edit_chat_invite_link": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str"],
+        ["name", "str | None", "None"],
+        ["expire_date", "datetime | None", "None"],
+        ["member_limit", "int | None", "None"],
+        ["creates_join_request", "bool | None", "None"]
+      ],
+      "returns": "ChatInviteLink",
+      "doc": "Change an invite link's limits, name, expiration or join approval setting."
+    },
+    "edit_inline_caption": {
+      "domain": "messages",
+      "args": [
+        ["inline_message_id", "str"],
+        ["caption", "str"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Replace the caption of a message sent via an inline bot.",
+      "extra": {
+        "caption_entities": "list[MessageEntity]"
+      }
+    },
+    "edit_inline_media": {
+      "domain": "media",
+      "args": [
+        ["inline_message_id", "str"],
+        ["media", "InputMedia"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Replace media in a message sent via an inline bot."
+    },
+    "edit_inline_reply_markup": {
+      "domain": "messages",
+      "args": [
+        ["inline_message_id", "str"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Set or remove the inline keyboard for an inline bot message."
+    },
+    "edit_inline_text": {
+      "domain": "messages",
+      "args": [
+        ["inline_message_id", "str"],
+        ["text", "str"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["disable_web_page_preview", "bool | None", "None"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Replace the text of a message sent via an inline bot.",
+      "extra": {
+        "entities": "list[MessageEntity]"
+      }
+    },
+    "edit_message_caption": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["caption", "str"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Replace a media caption and return the new message snapshot."
+    },
+    "edit_message_media": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["media", "InputMedia"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"],
+        ["file_name", "str | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Replace attached media and return the new message snapshot."
+    },
+    "edit_message_reply_markup": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Set or remove an inline keyboard and return the new message snapshot."
+    },
+    "edit_message_text": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["text", "str"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["entities", "list[MessageEntity] | None", "None"],
+        ["disable_web_page_preview", "bool | None", "None"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Replace message text and return the new message snapshot."
+    },
+    "export_chat_invite_link": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "str",
+      "doc": "Replace a chat's primary invite link and return the new URL."
+    },
+    "forward_messages": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["from_chat_id", "Peer"],
+        ["message_ids", "int | Iterable[int]"],
+        ["disable_notification", "bool | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"]
+      ],
+      "returns": "Message | list[Message]",
+      "doc": "Forward one message or a collection, preserving the input cardinality in the result.",
+      "overloads": [
+        {
+          "types": {
+            "message_ids": "int"
+          },
+          "returns": "Message"
+        },
+        {
+          "types": {
+            "message_ids": "Iterable[int]"
+          },
+          "returns": "list[Message]"
+        }
+      ]
+    },
+    "get_chat": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "Chat | ChatPreview",
+      "doc": "Fetch information about a chat or preview a private invitation."
+    },
+    "get_chat_admin_invite_links": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["admin_id", "Peer"],
+        ["revoked", "bool", "False"],
+        ["limit", "int", "0"]
+      ],
+      "returns": "AsyncIterator[ChatInviteLink]",
+      "doc": "Yield links created by the chosen administrator, with optional revoked links."
+    },
+    "get_chat_admin_invite_links_count": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["admin_id", "Peer"],
+        ["revoked", "bool", "False"]
+      ],
+      "returns": "int",
+      "doc": "Count links created by the chosen administrator."
+    },
+    "get_chat_admins_with_invite_links": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "list[ChatAdminWithInviteLinks]",
+      "doc": "Return administrators who have made invite links and their link counts."
+    },
+    "get_chat_event_log": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["query", "str", "''"],
+        ["offset_id", "int", "0"],
+        ["limit", "int", "0"],
+        ["filters", "ChatEventFilter | None", "None"],
+        ["user_ids", "list[Peer] | None", "None"]
+      ],
+      "returns": "AsyncIterator[ChatEvent]",
+      "doc": "Yield matching administrative events, starting with the newest.",
+      "extra": {
+        "offset_id": "int | Long"
+      }
+    },
+    "get_chat_history": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["limit", "int", "0"],
+        ["offset", "int", "0"],
+        ["offset_id", "int", "0"],
+        ["offset_date", "datetime", "_EPOCH"]
+      ],
+      "returns": "AsyncIterator[Message]",
+      "doc": "Yield messages from newest to oldest. A limit of zero means no overall cap."
+    },
+    "get_chat_history_count": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "int",
+      "doc": "Count messages in a chat's history."
+    },
+    "get_chat_invite_link": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str"]
+      ],
+      "returns": "ChatInviteLink",
+      "doc": "Look up an invite link and its current settings."
+    },
+    "get_chat_invite_link_joiners": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str"],
+        ["limit", "int", "0"]
+      ],
+      "returns": "AsyncIterator[ChatJoiner]",
+      "doc": "Yield users who joined via this invite link."
+    },
+    "get_chat_invite_link_joiners_count": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str"]
+      ],
+      "returns": "int",
+      "doc": "Count users who joined via this invite link."
+    },
+    "get_chat_join_requests": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["limit", "int", "0"],
+        ["query", "str", "''"]
+      ],
+      "returns": "AsyncIterator[ChatJoiner]",
+      "doc": "Yield pending join requests, optionally filtering by name."
+    },
+    "get_chat_member": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"]
+      ],
+      "returns": "ChatMember",
+      "doc": "Fetch a user's membership and permissions in a chat."
+    },
+    "get_chat_members": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["query", "str", "''"],
+        ["limit", "int", "0"],
+        ["filter", "ChatMembersFilter", "ChatMembersFilter.SEARCH"]
+      ],
+      "returns": "AsyncGenerator[ChatMember, None]",
+      "doc": "Yield chat members selected by the filter and query."
+    },
+    "get_chat_members_count": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "int",
+      "doc": "Count the members of a chat."
+    },
+    "get_chat_online_count": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "int",
+      "doc": "Count the members currently reported online."
+    },
+    "get_chat_photos": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["limit", "int", "0"]
+      ],
+      "returns": "AsyncIterator[Photo]",
+      "doc": "Yield chat or user profile photos, newest first."
+    },
+    "get_chat_photos_count": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "int",
+      "doc": "Count the chat or user's profile photos."
+    },
+    "get_common_chats": {
+      "domain": "accounts",
+      "args": [
+        ["user_id", "Peer"]
+      ],
+      "returns": "list[Chat]",
+      "doc": "Fetch chats shared with a user."
+    },
+    "get_contacts": {
+      "domain": "accounts",
+      "args": [],
+      "returns": "list[User | None]",
+      "doc": "Fetch the Telegram users in the address book, keeping empty user entries as None."
+    },
+    "get_contacts_count": {
+      "domain": "accounts",
+      "args": [],
+      "returns": "int",
+      "doc": "Count the account's contacts."
+    },
+    "get_custom_emoji_stickers": {
+      "domain": "messages",
+      "args": [
+        ["custom_emoji_ids", "list[int]"]
+      ],
+      "returns": "list[Sticker]",
+      "doc": "Resolve custom emoji document IDs into sticker metadata.",
+      "extra": {
+        "custom_emoji_ids": "list[Long]"
+      }
+    },
+    "get_default_emoji_statuses": {
+      "domain": "accounts",
+      "args": [],
+      "returns": "list[EmojiStatus]",
+      "doc": "Return the emoji statuses offered by Telegram's default collection."
+    },
+    "get_dialogs": {
+      "domain": "chats",
+      "args": [
+        ["limit", "int", "0"]
+      ],
+      "returns": "AsyncIterator[Dialog]",
+      "doc": "Yield the account's dialogs. A limit of zero means no overall cap."
+    },
+    "get_dialogs_count": {
+      "domain": "chats",
+      "args": [
+        ["pinned_only", "bool", "False"]
+      ],
+      "returns": "int",
+      "doc": "Count dialogs, optionally only pinned ones."
+    },
+    "get_discussion_message": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"]
+      ],
+      "returns": "Message",
+      "doc": "Fetch the discussion-group copy of a channel post."
+    },
+    "get_discussion_replies": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["limit", "int", "0"]
+      ],
+      "returns": "AsyncIterator[Message]",
+      "doc": "Yield replies under a discussion message."
+    },
+    "get_discussion_replies_count": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"]
+      ],
+      "returns": "int",
+      "doc": "Count replies under a discussion message."
+    },
+    "get_inline_bot_results": {
+      "domain": "messages",
+      "args": [
+        ["bot", "Peer"],
+        ["query", "str", "''"],
+        ["offset", "str", "''"],
+        ["latitude", "float | None", "None"],
+        ["longitude", "float | None", "None"]
+      ],
+      "returns": "BotResults",
+      "doc": "Ask an inline bot for results; pass next_offset back as offset to request another page."
+    },
+    "get_media_group": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"]
+      ],
+      "returns": "list[Message]",
+      "doc": "Return every message belonging to the album containing this message."
+    },
+    "get_messages": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_ids", "int | Iterable[int] | None", "None"],
+        ["reply_to_message_ids", "int | Iterable[int] | None", "None"],
+        ["replies", "int", "1"]
+      ],
+      "returns": "Message | list[Message]",
+      "doc": "Fetch messages by ID or through reply references, preserving scalar or list selection. Missing messages are marked empty. Use replies=0 to skip reply expansion.",
+      "overloads": [
+        {
+          "types": {
+            "message_ids": "int",
+            "reply_to_message_ids": "None"
+          },
+          "required": ["message_ids"],
+          "returns": "Message"
+        },
+        {
+          "types": {
+            "message_ids": "Iterable[int]",
+            "reply_to_message_ids": "None"
+          },
+          "required": ["message_ids"],
+          "returns": "list[Message]"
+        },
+        {
+          "types": {
+            "message_ids": "None",
+            "reply_to_message_ids": "int"
+          },
+          "required": ["reply_to_message_ids"],
+          "keyword": ["reply_to_message_ids", "replies"],
+          "returns": "Message"
+        },
+        {
+          "types": {
+            "message_ids": "None",
+            "reply_to_message_ids": "Iterable[int]"
+          },
+          "required": ["reply_to_message_ids"],
+          "keyword": ["reply_to_message_ids", "replies"],
+          "returns": "list[Message]"
+        },
+        {
+          "returns": "Message | list[Message]"
+        }
+      ]
+    },
+    "get_nearby_chats": {
+      "domain": "chats",
+      "args": [
+        ["latitude", "float"],
+        ["longitude", "float"]
+      ],
+      "returns": "list[Chat]",
+      "doc": "Look up nearby public chats using the supplied coordinates."
+    },
+    "get_send_as_chats": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "list[Chat]",
+      "doc": "List identities that can send messages into the chat."
+    },
+    "get_users": {
+      "domain": "accounts",
+      "args": [
+        ["user_ids", "Peer | Iterable[Peer]"]
+      ],
+      "returns": "User | None | list[User | None]",
+      "doc": "Resolve users, keeping the input cardinality and using None for empty user entries.",
+      "overloads": [
+        {
+          "types": {
+            "user_ids": "Peer"
+          },
+          "returns": "User | None"
+        },
+        {
+          "types": {
+            "user_ids": "Iterable[Peer]"
+          },
+          "returns": "list[User | None]"
+        }
+      ]
+    },
+    "import_contacts": {
+      "domain": "accounts",
+      "args": [
+        ["contacts", "list[InputPhoneContact]"]
+      ],
+      "returns": "ImportedContacts",
+      "doc": "Import phone contacts and report the outcome of the import."
+    },
+    "join_chat": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "Chat",
+      "doc": "Join a chat by username, identifier or invite link."
+    },
+    "leave_chat": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["delete", "bool", "False"]
+      ],
+      "returns": "Updates",
+      "doc": "Leave a chat; optionally remove the remaining history."
+    },
+    "mark_chat_unread": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Set the unread marker for this dialog."
+    },
+    "pin_chat_message": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["disable_notification", "bool", "False"],
+        ["both_sides", "bool", "False"]
+      ],
+      "returns": "Message | None",
+      "doc": "Pin a message; return the new service message if Telegram creates one."
+    },
+    "promote_chat_member": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"],
+        ["privileges", "ChatPrivileges | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Set a member's administrator privileges."
+    },
+    "read_chat_history": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["max_id", "int", "0"]
+      ],
+      "returns": "bool",
+      "doc": "Mark messages through max_id as read. Zero marks the current history as read."
+    },
+    "request_callback_answer": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["callback_data", "str | bytes"],
+        ["timeout", "int", "10"]
+      ],
+      "returns": "BotCallbackAnswer",
+      "doc": "Press an inline callback button using its payload, and wait up to timeout seconds for the bot's response.",
+      "extra": {
+        "callback_data": "str | WireBytes"
+      }
+    },
+    "resolve_peer": {
+      "domain": "api",
+      "args": [
+        ["peer_id", "Peer"]
+      ],
+      "returns": "InputPeer",
+      "doc": "Resolve a peer into an opaque Raw input usable during the current bridge event."
+    },
+    "restrict_chat_member": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"],
+        ["permissions", "ChatPermissions"],
+        ["until_date", "datetime", "_EPOCH"]
+      ],
+      "returns": "Chat",
+      "doc": "Replace a member's permissions until the specified date."
+    },
+    "retract_vote": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"]
+      ],
+      "returns": "Poll",
+      "doc": "Withdraw the current account's vote in a poll."
+    },
+    "revoke_chat_invite_link": {
+      "domain": "accounts",
+      "args": [
+        ["chat_id", "Peer"],
+        ["invite_link", "str"]
+      ],
+      "returns": "ChatInviteLink",
+      "doc": "Revoke an existing chat invite link."
+    },
+    "save_file": {
+      "domain": "media",
+      "args": [
+        ["path", "MediaSource"],
+        ["file_id", "InputFile | None", "None"],
+        ["file_part", "int", "0"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "InputFile | None",
+      "doc": "Upload without sending a message. To retry one part, pass a file_id returned by an earlier upload in this event and its zero-based file_part.",
+      "local": ["progress", "progress_args"]
+    },
+    "search_global": {
+      "domain": "messages",
+      "args": [
+        ["query", "str", "''"],
+        ["filter", "MessagesFilter", "MessagesFilter.EMPTY"],
+        ["limit", "int", "0"]
+      ],
+      "returns": "AsyncIterator[Message]",
+      "doc": "Yield matching messages across chats with an optional media filter."
+    },
+    "search_global_count": {
+      "domain": "messages",
+      "args": [
+        ["query", "str", "''"],
+        ["filter", "MessagesFilter", "MessagesFilter.EMPTY"]
+      ],
+      "returns": "int",
+      "doc": "Count matching messages across chats."
+    },
+    "search_messages": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["query", "str", "''"],
+        ["offset", "int", "0"],
+        ["filter", "MessagesFilter", "MessagesFilter.EMPTY"],
+        ["limit", "int", "0"],
+        ["from_user", "Peer | None", "None"]
+      ],
+      "returns": "AsyncIterator[Message]",
+      "doc": "Yield matching messages in a chat, optionally restricted by sender or content type."
+    },
+    "search_messages_count": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["query", "str", "''"],
+        ["filter", "MessagesFilter", "MessagesFilter.EMPTY"],
+        ["from_user", "Peer | None", "None"]
+      ],
+      "returns": "int",
+      "doc": "Count matching messages in a chat."
+    },
+    "send_animation": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["animation", "MediaSource"],
+        ["caption", "str", "''"],
+        ["unsave", "bool", "False"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["has_spoiler", "bool | None", "None"],
+        ["duration", "int", "0"],
+        ["width", "int", "0"],
+        ["height", "int", "0"],
+        ["thumb", "MediaSource | None", "None"],
+        ["file_name", "str | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send a GIF or silent video as an animation.",
+      "local": ["progress", "progress_args"]
+    },
+    "send_audio": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["audio", "MediaSource"],
+        ["caption", "str", "''"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["duration", "int", "0"],
+        ["performer", "str | None", "None"],
+        ["title", "str | None", "None"],
+        ["thumb", "MediaSource | None", "None"],
+        ["file_name", "str | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send a music track with optional performer, title and thumbnail.",
+      "local": ["progress", "progress_args"]
+    },
+    "send_cached_media": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["file_id", "str"],
+        ["caption", "str", "''"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send media identified by an existing Telegram file ID."
+    },
+    "send_chat_action": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["action", "ChatAction"]
+      ],
+      "doc": "Send a status such as typing or uploading to a chat."
+    },
+    "send_contact": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["phone_number", "str"],
+        ["first_name", "str"],
+        ["last_name", "str | None", "None"],
+        ["vcard", "str | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Send a contact card."
+    },
+    "send_dice": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["emoji", "str", "'🎲'"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send an animated dice emoji and let Telegram choose its value."
+    },
+    "send_document": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["document", "MediaSource"],
+        ["thumb", "MediaSource | None", "None"],
+        ["caption", "str", "''"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["file_name", "str | None", "None"],
+        ["force_document", "bool | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send a file as a document, with optional caption and thumbnail.",
+      "local": ["progress", "progress_args"]
+    },
+    "send_inline_bot_result": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["query_id", "int"],
+        ["result_id", "str"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"]
+      ],
+      "returns": "Updates",
+      "doc": "Send one result previously obtained from an inline bot query.",
+      "extra": {
+        "query_id": "Long"
+      }
+    },
+    "send_location": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["latitude", "float"],
+        ["longitude", "float"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Send a geographic location."
+    },
+    "send_media_group": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["media", "list[InputMediaPhoto | InputMediaVideo | InputMediaAudio | InputMediaDocument]"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"]
+      ],
+      "returns": "list[Message]",
+      "doc": "Send supported media together as an album and return its messages."
+    },
+    "send_message": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["text", "str"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["entities", "list[MessageEntity] | None", "None"],
+        ["disable_web_page_preview", "bool | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Send text to a chat. The default mode understands both Markdown and HTML; use ParseMode.DISABLED for literal text or supply explicit entities."
+    },
+    "send_photo": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["photo", "MediaSource"],
+        ["caption", "str", "''"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["has_spoiler", "bool | None", "None"],
+        ["ttl_seconds", "int | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send a photo with an optional caption, spoiler or self-destruct timer.",
+      "local": ["progress", "progress_args"]
+    },
+    "send_poll": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["question", "str"],
+        ["options", "list[str]"],
+        ["is_anonymous", "bool", "True"],
+        ["type", "PollType", "PollType.REGULAR"],
+        ["allows_multiple_answers", "bool | None", "None"],
+        ["correct_option_id", "int | None", "None"],
+        ["explanation", "str | None", "None"],
+        ["explanation_parse_mode", "ParseMode | None", "None"],
+        ["explanation_entities", "list[MessageEntity] | None", "None"],
+        ["open_period", "int | None", "None"],
+        ["close_date", "datetime | None", "None"],
+        ["is_closed", "bool | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Send a regular poll or quiz and return the containing message."
+    },
+    "send_reaction": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["emoji", "str", "''"],
+        ["big", "bool", "False"]
+      ],
+      "returns": "bool",
+      "doc": "Set the current account's reaction. An empty emoji removes it."
+    },
+    "send_sticker": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["sticker", "MediaSource"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send an existing sticker or upload a sticker file.",
+      "local": ["progress", "progress_args"]
+    },
+    "send_venue": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["latitude", "float"],
+        ["longitude", "float"],
+        ["title", "str"],
+        ["address", "str"],
+        ["foursquare_id", "str", "''"],
+        ["foursquare_type", "str", "''"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"]
+      ],
+      "returns": "Message",
+      "doc": "Send a geographic location with a venue name and address."
+    },
+    "send_video": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["video", "MediaSource"],
+        ["caption", "str", "''"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["has_spoiler", "bool | None", "None"],
+        ["ttl_seconds", "int | None", "None"],
+        ["duration", "int", "0"],
+        ["width", "int", "0"],
+        ["height", "int", "0"],
+        ["thumb", "MediaSource | None", "None"],
+        ["file_name", "str | None", "None"],
+        ["supports_streaming", "bool", "True"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send video, optionally with streaming, spoiler and thumbnail metadata.",
+      "local": ["progress", "progress_args"]
+    },
+    "send_video_note": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["video_note", "MediaSource"],
+        ["duration", "int", "0"],
+        ["length", "int", "1"],
+        ["thumb", "MediaSource | None", "None"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send a rounded video message.",
+      "local": ["progress", "progress_args"]
+    },
+    "send_voice": {
+      "domain": "media",
+      "args": [
+        ["chat_id", "Peer"],
+        ["voice", "MediaSource"],
+        ["caption", "str", "''"],
+        ["parse_mode", "ParseMode | None", "None"],
+        ["caption_entities", "list[MessageEntity] | None", "None"],
+        ["duration", "int", "0"],
+        ["disable_notification", "bool | None", "None"],
+        ["reply_to_message_id", "int | None", "None"],
+        ["schedule_date", "datetime | None", "None"],
+        ["protect_content", "bool | None", "None"],
+        ["reply_markup", "ReplyMarkup | None", "None"],
+        ["progress", "Progress | None", "None"],
+        ["progress_args", "tuple[object, ...]", "()"]
+      ],
+      "returns": "Message | None",
+      "doc": "Send a voice note.",
+      "local": ["progress", "progress_args"]
+    },
+    "set_administrator_title": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"],
+        ["title", "str"]
+      ],
+      "returns": "bool",
+      "doc": "Set a custom title for an administrator."
+    },
+    "set_chat_description": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["description", "str"]
+      ],
+      "returns": "bool",
+      "doc": "Replace the chat biography or description."
+    },
+    "set_chat_permissions": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["permissions", "ChatPermissions"]
+      ],
+      "returns": "Chat",
+      "doc": "Set the default permissions of ordinary members."
+    },
+    "set_chat_photo": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["*"],
+        ["photo", "MediaSource | None", "None"],
+        ["video", "MediaSource | None", "None"],
+        ["video_start_ts", "float | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Upload a new chat photo or profile video."
+    },
+    "set_chat_protected_content": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["enabled", "bool"]
+      ],
+      "returns": "bool",
+      "doc": "Enable or disable Telegram forwarding and saving restrictions for a chat."
+    },
+    "set_chat_title": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["title", "str"]
+      ],
+      "returns": "bool",
+      "doc": "Replace the title displayed for a group or channel."
+    },
+    "set_chat_username": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["username", "str | None"]
+      ],
+      "returns": "bool",
+      "doc": "Replace the chat's public username. None removes it."
+    },
+    "set_emoji_status": {
+      "domain": "accounts",
+      "args": [
+        ["emoji_status", "EmojiStatus | None", "None"]
+      ],
+      "doc": "Set or clear the current account's emoji status."
+    },
+    "set_profile_photo": {
+      "domain": "accounts",
+      "args": [
+        ["*"],
+        ["photo", "MediaSource | None", "None"],
+        ["video", "MediaSource | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Upload a profile picture or video for the current account."
+    },
+    "set_send_as_chat": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["send_as_chat_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Choose the default sender identity in a chat."
+    },
+    "set_slow_mode": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["seconds", "int | None"]
+      ],
+      "returns": "bool",
+      "doc": "Set the interval between member posts; pass None or zero to disable it."
+    },
+    "set_username": {
+      "domain": "accounts",
+      "args": [
+        ["username", "str | None"]
+      ],
+      "returns": "bool",
+      "doc": "Change or clear the current account's public username."
+    },
+    "stop_poll": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+      ],
+      "returns": "Poll",
+      "doc": "Close a poll so it no longer accepts votes."
+    },
+    "stream_media": {
+      "domain": "media",
+      "args": [
+        ["message", "Message | Media | RawDocument | str"],
+        ["limit", "int", "0"],
+        ["offset", "int", "0"]
+      ],
+      "returns": "AsyncIterator[bytes]",
+      "doc": "Yield chunks of media as bytes. Offset and limit are in chunks, and a zero limit reads to the end."
+    },
+    "unarchive_chats": {
+      "domain": "chats",
+      "args": [
+        ["chat_ids", "Peer | list[Peer]"]
+      ],
+      "returns": "bool",
+      "doc": "Move the supplied chats out of the archive."
+    },
+    "unban_chat_member": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["user_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Lift a member's ban."
+    },
+    "unpin_all_chat_messages": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"]
+      ],
+      "returns": "bool",
+      "doc": "Remove every pin in the chat."
+    },
+    "unpin_chat_message": {
+      "domain": "chats",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int", "0"]
+      ],
+      "returns": "bool",
+      "doc": "Unpin the specified message; zero unpins the most recent pin."
+    },
+    "update_profile": {
+      "domain": "accounts",
+      "args": [
+        ["first_name", "str | None", "None"],
+        ["last_name", "str | None", "None"],
+        ["bio", "str | None", "None"]
+      ],
+      "returns": "bool",
+      "doc": "Change the supplied profile fields without replacing unspecified values."
+    },
+    "vote_poll": {
+      "domain": "messages",
+      "args": [
+        ["chat_id", "Peer"],
+        ["message_id", "int"],
+        ["options", "int | list[int]"]
+      ],
+      "returns": "Poll",
+      "doc": "Vote for one option, or a collection of options, by zero-based index."
+    },
+    "stop_transmission": {
+      "localCall": "stop_transmission",
+      "args": [],
+      "returns": "None",
+      "doc": "Cancel the active media upload or download from its progress callback."
+    }
+  },
+  "bindings": {
+    "Message": {
+      "get_media_group": {
+        "target": "get_media_group",
+        "args": [],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      },
+      "reply_text": {
+        "target": "send_message",
+        "args": [
+          ["text", "str"],
+          ["quote", "bool | None", "None"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["entities", "list[MessageEntity] | None", "None"],
+          ["disable_web_page_preview", "bool | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["schedule_date", "datetime | None", "None"],
+          ["protect_content", "bool | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_animation": {
+        "target": "send_animation",
+        "args": [
+          ["animation", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["caption", "str", "''"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["has_spoiler", "bool | None", "None"],
+          ["duration", "int", "0"],
+          ["width", "int", "0"],
+          ["height", "int", "0"],
+          ["thumb", "str | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_audio": {
+        "target": "send_audio",
+        "args": [
+          ["audio", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["caption", "str", "''"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["duration", "int", "0"],
+          ["performer", "str | None", "None"],
+          ["title", "str | None", "None"],
+          ["thumb", "str | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_cached_media": {
+        "target": "send_cached_media",
+        "args": [
+          ["file_id", "str"],
+          ["quote", "bool | None", "None"],
+          ["caption", "str", "''"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_chat_action": {
+        "target": "send_chat_action",
+        "args": [
+          ["action", "ChatAction"]
+        ],
+        "bind": {
+          "chat_id": "self.chat"
+        }
+      },
+      "reply_contact": {
+        "target": "send_contact",
+        "args": [
+          ["phone_number", "str"],
+          ["first_name", "str"],
+          ["quote", "bool | None", "None"],
+          ["last_name", "str", "''"],
+          ["vcard", "str", "''"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_document": {
+        "target": "send_document",
+        "args": [
+          ["document", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["thumb", "str | None", "None"],
+          ["caption", "str", "''"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["file_name", "str | None", "None"],
+          ["force_document", "bool | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["schedule_date", "datetime | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_inline_bot_result": {
+        "target": "send_inline_bot_result",
+        "args": [
+          ["query_id", "int"],
+          ["result_id", "str"],
+          ["quote", "bool | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_location": {
+        "target": "send_location",
+        "args": [
+          ["latitude", "float"],
+          ["longitude", "float"],
+          ["quote", "bool | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_media_group": {
+        "target": "send_media_group",
+        "args": [
+          ["media", "list[InputMediaPhoto | InputMediaVideo]"],
+          ["quote", "bool | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_photo": {
+        "target": "send_photo",
+        "args": [
+          ["photo", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["caption", "str", "''"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["has_spoiler", "bool | None", "None"],
+          ["ttl_seconds", "int | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_poll": {
+        "target": "send_poll",
+        "args": [
+          ["question", "str"],
+          ["options", "list[str]"],
+          ["is_anonymous", "bool", "True"],
+          ["type", "PollType", "PollType.REGULAR"],
+          ["allows_multiple_answers", "bool | None", "None"],
+          ["correct_option_id", "int | None", "None"],
+          ["explanation", "str | None", "None"],
+          ["explanation_parse_mode", "ParseMode | None", "None"],
+          ["explanation_entities", "list[MessageEntity] | None", "None"],
+          ["open_period", "int | None", "None"],
+          ["close_date", "datetime | None", "None"],
+          ["is_closed", "bool | None", "None"],
+          ["quote", "bool | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["protect_content", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["schedule_date", "datetime | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_sticker": {
+        "target": "send_sticker",
+        "args": [
+          ["sticker", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_venue": {
+        "target": "send_venue",
+        "args": [
+          ["latitude", "float"],
+          ["longitude", "float"],
+          ["title", "str"],
+          ["address", "str"],
+          ["quote", "bool | None", "None"],
+          ["foursquare_id", "str", "''"],
+          ["foursquare_type", "str", "''"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_video": {
+        "target": "send_video",
+        "args": [
+          ["video", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["caption", "str", "''"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["has_spoiler", "bool | None", "None"],
+          ["ttl_seconds", "int | None", "None"],
+          ["duration", "int", "0"],
+          ["width", "int", "0"],
+          ["height", "int", "0"],
+          ["thumb", "str | None", "None"],
+          ["supports_streaming", "bool", "True"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_video_note": {
+        "target": "send_video_note",
+        "args": [
+          ["video_note", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["duration", "int", "0"],
+          ["length", "int", "1"],
+          ["thumb", "str | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "reply_voice": {
+        "target": "send_voice",
+        "args": [
+          ["voice", "MediaSource"],
+          ["quote", "bool | None", "None"],
+          ["caption", "str", "''"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["duration", "int", "0"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["reply_markup", "ReplyMarkup | None", "None"],
+          ["progress", "Progress | None", "None"],
+          ["progress_args", "tuple[object, ...]", "()"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "reply_to_message_id": "reply_to_message_id"
+        }
+      },
+      "edit_text": {
+        "target": "edit_message_text",
+        "args": [
+          ["text", "str"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["entities", "list[MessageEntity] | None", "None"],
+          ["disable_web_page_preview", "bool | None", "None"],
+          ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      },
+      "edit_caption": {
+        "target": "edit_message_caption",
+        "args": [
+          ["caption", "str"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      },
+      "edit_media": {
+        "target": "edit_message_media",
+        "args": [
+          ["media", "InputMedia"],
+          ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      },
+      "edit_reply_markup": {
+        "target": "edit_message_reply_markup",
+        "args": [
+          ["reply_markup", "InlineKeyboardMarkup | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      },
+      "forward": {
+        "target": "forward_messages",
+        "args": [
+          ["chat_id", "Peer"],
+          ["disable_notification", "bool | None", "None"],
+          ["schedule_date", "datetime | None", "None"]
+        ],
+        "bind": {
+          "from_chat_id": "self.chat",
+          "message_ids": "self.id"
+        },
+        "returns": "Message"
+      },
+      "copy": {
+        "target": "copy_message",
+        "args": [
+          ["chat_id", "Peer"],
+          ["caption", "str | None", "None"],
+          ["parse_mode", "ParseMode | None", "None"],
+          ["caption_entities", "list[MessageEntity] | None", "None"],
+          ["disable_notification", "bool | None", "None"],
+          ["reply_to_message_id", "int | None", "None"],
+          ["schedule_date", "datetime | None", "None"],
+          ["protect_content", "bool | None", "None"],
+          ["reply_markup", "ReplyMarkup | None | _PreserveMarkup", "_PRESERVE_MARKUP"]
+        ],
+        "bind": {
+          "from_chat_id": "self.chat",
+          "message_id": "self.id",
+          "reply_markup": "self.reply_markup if isinstance(reply_markup, _PreserveMarkup) else reply_markup"
+        }
+      },
+      "click": {
+        "args": [
+          ["x", "int | str", "0"],
+          ["y", "int | None", "None"],
+          ["quote", "bool | None", "None"],
+          ["timeout", "int", "10"]
+        ],
+        "returns": "BotCallbackAnswer | Message | str",
+        "doc": "Press a keyboard button by flattened index, column and row, or label."
+      },
+      "retract_vote": {
+        "target": "retract_vote",
+        "args": [],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      },
+      "vote": {
+        "target": "vote_poll",
+        "args": [
+          ["option", "int"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id",
+          "options": "option"
+        }
+      },
+      "pin": {
+        "target": "pin_chat_message",
+        "args": [
+          ["disable_notification", "bool", "False"],
+          ["both_sides", "bool", "False"]
+        ],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      },
+      "unpin": {
+        "target": "unpin_chat_message",
+        "args": [],
+        "bind": {
+          "chat_id": "self.chat",
+          "message_id": "self.id"
+        }
+      }
+    },
+    "Chat": {
+      "archive": {
+        "target": "archive_chats",
+        "args": [],
+        "bind": {
+          "chat_ids": "self"
+        }
+      },
+      "unarchive": {
+        "target": "unarchive_chats",
+        "args": [],
+        "bind": {
+          "chat_ids": "self"
+        }
+      },
+      "set_title": {
+        "target": "set_chat_title",
+        "args": [
+          ["title", "str"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "set_description": {
+        "target": "set_chat_description",
+        "args": [
+          ["description", "str"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "set_photo": {
+        "target": "set_chat_photo",
+        "args": [
+          ["*"],
+          ["photo", "MediaSource | None", "None"],
+          ["video", "MediaSource | None", "None"],
+          ["video_start_ts", "float | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "ban_member": {
+        "target": "ban_chat_member",
+        "args": [
+          ["user_id", "Peer"],
+          ["until_date", "datetime", "_EPOCH"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "unban_member": {
+        "target": "unban_chat_member",
+        "args": [
+          ["user_id", "Peer"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "restrict_member": {
+        "target": "restrict_chat_member",
+        "args": [
+          ["user_id", "Peer"],
+          ["permissions", "ChatPermissions"],
+          ["until_date", "datetime", "_EPOCH"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "promote_member": {
+        "target": "promote_chat_member",
+        "args": [
+          ["user_id", "Peer"],
+          ["privileges", "ChatPrivileges | None", "None"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "join": {
+        "target": "join_chat",
+        "args": [],
+        "bind": {
+          "chat_id": "self.username or self"
+        }
+      },
+      "leave": {
+        "target": "leave_chat",
+        "args": [],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "export_invite_link": {
+        "target": "export_chat_invite_link",
+        "args": [],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "get_member": {
+        "target": "get_chat_member",
+        "args": [
+          ["user_id", "Peer"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "get_members": {
+        "target": "get_chat_members",
+        "sync": true,
+        "bind": {"chat_id": "self"},
+        "doc": "Iterate matching members with async for. A limit of zero means no overall cap."
+      },
+      "add_members": {
+        "target": "add_chat_members",
+        "args": [
+          ["user_ids", "Peer | list[Peer]"],
+          ["forward_limit", "int", "100"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "mark_unread": {
+        "target": "mark_chat_unread",
+        "args": [],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "set_protected_content": {
+        "target": "set_chat_protected_content",
+        "args": [
+          ["enabled", "bool"]
+        ],
+        "bind": {
+          "chat_id": "self"
+        }
+      },
+      "unpin_all_messages": {
+        "target": "unpin_all_chat_messages",
+        "args": [],
+        "bind": {
+          "chat_id": "self"
+        }
+      }
+    },
+    "User": {
+      "archive": {
+        "target": "archive_chats",
+        "args": [],
+        "bind": {
+          "chat_ids": "self"
+        }
+      },
+      "unarchive": {
+        "target": "unarchive_chats",
+        "args": [],
+        "bind": {
+          "chat_ids": "self"
+        }
+      },
+      "block": {
+        "target": "block_user",
+        "sync": true,
+        "bind": {"user_id": "self"},
+        "doc": "Await the returned coroutine to block this user."
+      },
+      "unblock": {
+        "target": "unblock_user",
+        "sync": true,
+        "bind": {"user_id": "self"},
+        "doc": "Await the returned coroutine to unblock this user."
+      },
+      "get_common_chats": {
+        "target": "get_common_chats",
+        "sync": true,
+        "bind": {"user_id": "self"},
+        "doc": "Await the returned coroutine to fetch the chats you share with this user."
+      }
+    }
+  }
+}

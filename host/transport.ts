@@ -8,7 +8,7 @@ export type Frame = Record<string, unknown>;
 type Lane = "handshake" | "control" | "business";
 type State = "queued" | "writing" | "written" | "dropped";
 export class WireError extends Error {
-  constructor(readonly code: string, message: string) { super(message); }
+  constructor(readonly code: string, message: string, readonly value?: string | number) { super(message); }
 }
 
 export function isRecord(value: unknown): value is Frame {
@@ -16,9 +16,12 @@ export function isRecord(value: unknown): value is Frame {
 }
 
 export function encode(frame: Frame): Buffer {
-  const json = JSON.stringify(frame);
+  let json: string;
+  try { json = JSON.stringify(frame); }
+  catch { throw new WireError("BAD_FRAME", "IPC 帧不能编码为 JSON"); }
+  if (!json || json[0] !== "{") throw new WireError("BAD_FRAME", "IPC 帧正文必须是对象");
   const size = Buffer.byteLength(json, "utf8");
-  if (!size || size > BODY_MAX) throw new WireError("FRAME_TOO_LARGE", "IPC 消息超过 1 MiB");
+  if (size > BODY_MAX) throw new WireError("FRAME_TOO_LARGE", "IPC 消息超过 1 MiB");
   const bytes = Buffer.allocUnsafe(4 + size);
   bytes.writeUInt32BE(size);
   bytes.write(json, 4, size, "utf8");

@@ -4,18 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maidbox"
-version = "0.3.1"
+version = "0.4.0"
 description = "Run Python plugins in TeleBox"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["httpx", "PyYAML", "pydantic>=2", "packaging", "croniter>=6"]
 
 [project.urls]
 Documentation = "https://maidbox.azusa-mikan.top/"
 Repository = "https://github.com/Azusa-mikan/MaidBox"
 
 [tool.setuptools]
-packages = ["telebox"]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["telebox", "telebox.*"]
 
 [tool.setuptools.package-data]
-telebox = ["*.pyi", "py.typed"]
+"*" = ["*.pyi", "py.typed"]

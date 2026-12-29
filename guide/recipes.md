@@ -1,160 +1,244 @@
-# 常用示例
+# 实战示例：会话、消息与媒体
 
-以下示例都可以直接放进 `TeleBox/maidbox_plugins/` 使用。
+带 `@listener` 的完整示例可分别保存到 TeleBox 根目录的 `maidbox_plugins/` 下，文件名用命令名加 `.py`。新增命令后执行 `.reload`。下文用默认前缀 `.`，发命令时换成你的前缀。
 
-## 自动安装第三方库
+## 等待回复与多轮会话
 
-插件顶部可以直接调用同步函数 `pip_install(*packages)`。包已经装过（且没写版本约束）时会直接跳过，不会拖慢每次重载：
+- **只等下一条符合条件的消息**：用 `client.listen()`，不发提示，也不翻历史。如果只想等某个问题的回复，把那条问题消息的 ID 传给 `reply_to_message_id`。
+- **现在问一次**：`client.ask()` 先登记等待，再发提示。不要先 `send_message()` 再 `listen()`，否则两次调用之间的快速回复可能漏掉。
+- **要追问或控制已读位置**：用 `async with client.conversation(...)`，在同一个会话中依次发送、等待。
 
-```python
-from telebox import Message, command, pip_install
+### 群里点名，只收指定用户的回答
 
-pip_install("httpx>=0.27")
-import httpx
+在群里发 `.askname 123456789`，把数字换成对方的 Telegram 用户 ID。也可以直接回复那个人在本群的消息发 `.askname`。命令由运行 TeleBox 的账号发，回答由**另一个账号**发。
 
-
-@command("ipinfo")
-async def ipinfo(msg: Message):
-    """查询指定 IP 或本机出口 IP 的信息。"""
-    url = f"https://ipinfo.io/{msg.args[0]}/json" if msg.args else "https://ipinfo.io/json"
-    await msg.edit("查询中……")
-    async with httpx.AsyncClient(timeout=10) as http:
-        resp = await http.get(url)
-        resp.raise_for_status()
-        data = resp.json()
-    await msg.edit(f"IP: {data.get('ip')}\n地区: {data.get('city')}, {data.get('country')}")
-```
-
-::: tip 重载耗时提示
-第一次加载时会真实调用 `pip install`（无 `pip` 但有 `uv` 时回退 `uv pip install`），可能耗时几十秒。装完以后，下次 `.maid reload` 会直接命中缓存。
-:::
-
-## 发送带格式的 HTML 消息（防注入）
-
-MaidBox **默认按纯文本发送**，不解析 Markdown 或 HTML。要发粗体、链接或代码块，必须显式传 `parse_mode="html"`，并**对所有动态内容做 `html.escape()`**：
+插件会另发一条提问，等被点名的人回复。私聊里用、没有指定用户也没回复可识别的群成员，或指定了自己，插件都只会把命令改成提示，不会开始等。
 
 ```python
-import html
-from telebox import Message, command
+from telebox import Message, ParseMode, client, filters, listener
 
 
-@command("whoami")
-async def whoami(msg: Message):
-    """查看被回复用户的基本信息。"""
-    target = await msg.get_reply_message() or msg
-    sender = await target.get_sender()
-    if sender is None:
-        await msg.edit("无法获取发送者信息")
+@listener("askname", parameters="[用户 ID]")
+async def ask_name(msg: Message):
+    chat = msg.chat
+    if chat is None or not chat.is_group:
+        await msg.edit("请在群聊中使用。")
         return
 
-    name = html.escape(sender.display_name or "未知")
-    username = f"@{html.escape(sender.username)}" if sender.username else "无"
+    if msg.args:
+        raw = msg.args[0]
+        if len(msg.args) != 1 or len(raw) > 19 or not raw.isdecimal() or int(raw) <= 0:
+            await msg.edit("请指定一个正整数用户 ID。")
+            return
+        user_id = int(raw)
+    else:
+        target = await msg.get_reply_message()
+        if not target or target.empty or not target.from_user or target.chat_id != chat.id:
+            await msg.edit("请指定用户 ID，或回复本群一位用户的消息。")
+            return
+        user_id = target.from_user.id
+    if client.me and user_id == client.me.id:
+        await msg.edit("请指定另一位群成员。")
+        return
+
+    try:
+        answer = await client.ask(
+            chat.id, f"请用户 {user_id} 回复这条消息，告诉我你的名字。",
+            filters=filters.user(user_id) & filters.text,
+            reply_only=True, timeout=30, parse_mode=ParseMode.DISABLED,
+        )
+    except TimeoutError:
+        await msg.edit("等待回复超时")
+        return
     await msg.edit(
-        f"<b>名称：</b>{name}\n"
-        f"<b>用户名：</b><code>{username}</code>\n"
-        f"<b>ID：</b><code>{sender.id}</code>",
-        parse_mode="html",
+        f"收到：{(answer.text or '')[:200]}",
+        parse_mode=ParseMode.DISABLED, disable_web_page_preview=True,
     )
 ```
 
-::: warning 注意
-`parse_mode` 和 `entities` **不能同时传入**，否则会报参数错误。想原样复制某条消息的格式，直接传 `text` 和 `entities=target.entities`。
-:::
+让旁人先回复提示，再让指定用户直接发一条文字：两条都不会结束等待。只有指定用户在 30 秒内用 Telegram 的**回复**功能回复这条提示，命令才会变成「收到：…」。结果全群可见，不要用它收集隐私信息。
+
+- **防止别人抢答**：把当前群的 `chat.id` 传给 `ask()`，再用 `filters.user(user_id)` 核对回答者的 `from_user`。它不看显示名或转发来源。匿名或以频道身份发言时，不能靠它确认用户。手填 ID 不会验证对方是否在群里。
+- **别把对方随口说的话当答案**：加 `reply_only=True`，要求对方回复**这次发出的提示**。它只检查回复的是哪条消息，不检查谁在回复，所以还得保留用户过滤器。再加 `& filters.text`，就只收文字正文，不收图片说明。
+- **没人回答也要结束命令**：`timeout=30` 最多等 30 秒。一直没有符合条件的消息会抛 `TimeoutError`，示例把命令改成「等待回复超时」后退出。
+
+如果问题已经发出，在上面的 `try` 中把 `answer = await client.ask(...)` 换成下面的调用。这里 `question_id` 是本群已有问题的消息 ID，不是用户 ID：
+
+```python
+answer = await client.listen(
+    chat.id, filters=filters.user(user_id) & filters.text,
+    reply_to_message_id=question_id, timeout=30,
+)
+```
+
+### 同一账号换设备回答
+
+另一个设备上的同一账号仍然发的是**出站**消息。上面的群聊示例特意排除了自己。要自己问、自己答，在已有 `msg`、`client`、`filters` 且确认 `msg.chat` 存在的命令回调中，用下面的片段代替点名和等待逻辑：
+
+```python
+try:
+    answer = await client.ask(
+        msg.chat.id, "请用同一账号回复这条提示。",
+        outgoing=True, filters=filters.outgoing & filters.text,
+        reply_only=True, timeout=30,
+    )
+except TimeoutError:
+    await msg.edit("等待回复超时")
+    return
+await msg.edit("已收到本账号的回复。")
+```
+
+只等自己发的新消息，需要两步：`outgoing=True` 让会话**也收自己发的消息**，`filters.outgoing` 再排除别人发的消息。`listen`、`ask` 和 `conversation` 默认只等别人发来的新消息，所以只写过滤器等不到自己的回复。相比之下，普通消息监听器的 `@listener(outgoing=True)` 已经表示**只收出站**，见[监听器与过滤器](/reference/filters)。
+
+想让修改过的消息也能算答案，给会话传 `edited=True`。如果只等编辑、不收新消息，再加 `filters.edited`。
+
+### 追问第二轮，别把上轮的回答算进来
+
+在 `ask_name()` 已经确定 `chat` 和 `user_id` 后，把从 `try` 到函数末尾的代码替换为以下片段。每次都用本轮提示的 ID 匹配回复：
+
+```python
+try:
+    async with client.conversation(
+        chat.id, filters=filters.user(user_id) & filters.text, timeout=30,
+    ) as conv:
+        prompt = await conv.send_message("请回复这条消息，告诉我你的名字。")
+        name = await conv.get_response(reply_to_message_id=prompt.id)
+        prompt = await conv.send_message("请回复这条消息，填写方便联系的时间。")
+        slot = await conv.get_response(reply_to_message_id=prompt.id, timeout=60)
+except TimeoutError:
+    await msg.edit("等待回复超时")
+    return
+await msg.edit(
+    f"已登记：{(name.text or '')[:40]}，{(slot.text or '')[:80]}",
+    parse_mode=ParseMode.DISABLED, disable_web_page_preview=True,
+)
+```
+
+**每轮可以等不同的时间。** `conversation(timeout=30)` 给每轮 30 秒，第二次 `get_response(timeout=60)` 只把第二轮延长到 60 秒。想给某一轮加条件，传 `get_response(filters=...)`，回答还得满足整个会话的条件。不合要求的消息会被跳过，不会重新计时。退出 `async with` 就结束会话；想提前结束并中断正在等的那一轮，用 `await conv.cancel()`。
+
+**同一份问卷按顺序问。** 等第一轮 `get_response()` 返回再等下一轮。在同一个 `conv` 中同时等两条回答会抛 `RuntimeError`。
+
+**同时问几个人，分别开会话。** 一条消息可能被多个会话和普通监听器看到，所以每次提问都要用自己的 `prompt.id` 限定回复。如果每人只能登记一次，插件还要按聊天和用户限制重复发起。每个会话最多暂存 16 条待处理更新，满时丢最旧的一条，不适合做消息归档。
+
+**收到了回答，不会自动把聊天标为已读。** 如果想把第二条回答及之前的消息都标为已读，在 `async with` 内拿到 `slot` 后执行 `await conv.mark_as_read(slot)`。其他人在此之前发的消息也可能一起变成已读。
+
+想标到最近一次收到的回答，可以省略参数。还没收到回答时别这样调：这会传 `max_id=0`，不代表「什么也不标记」。指定位置时，传其他聊天的 `Message` 会抛 `ValueError`；只传整数 ID 则要自己确认它属于这个聊天。
+
+## 文本格式与严格编辑
+
+回复一条消息发 `.whosaid`，查看发言者的名称和用户 ID。直接发命令则查命令消息的发送者。下面用 HTML 加粗标签，并用 `html.escape()` 转义名称，这样名字里的 `<` 和 `&` 也能照原样显示。
+
+要把用户输入原样显示，传 `parse_mode=ParseMode.DISABLED`。省略 `parse_mode` 或传 `None` 都会同时解析 Markdown 与 HTML。只想让 HTML 标签生效，像下面这样传 `ParseMode.HTML`。
+
+```python
+import html
+
+from telebox import Message, ParseMode, User, listener
+
+
+@listener("whosaid")
+async def who_said(msg: Message):
+    target = await msg.get_reply_message() if msg.reply_to_message_id else msg
+    sender = await target.get_sender() if target and not target.empty else None
+    if not isinstance(sender, User):
+        await msg.edit("这条消息没有可用的用户发送者")
+        return
+
+    name = " ".join(part for part in (sender.first_name, sender.last_name) if part) or "未知"
+    updated = await msg.edit(
+        f"<b>名称：</b>{html.escape(name)}\n<b>ID：</b><code>{sender.id}</code>",
+        parse_mode=ParseMode.HTML,
+    )
+    # updated.text 是编辑后的快照；msg.text 仍是原命令文本。
+```
+
+- **改掉命令本身**：用 `await msg.edit(text)`。它返回编辑后的消息，失败时不会另发一条。上例改的是 `.whosaid`，不是被查询的消息。
+- **保留命令，另发一条**：用 `await msg.reply(text)`。`quote` 决定新消息是否回复当前消息：`quote=True` 回复它，`quote=False` 直接发普通消息。不传时，私聊默认发普通消息，群里默认回复。想回复另一条消息，用 `reply_to_message_id` 指定那条消息的 ID。
+- **自己的消息能改就改，别人的消息就另发**：用 `await msg.answer(text)`。编辑时限已过或不是原作者时，它会改用 `reply()`，其他权限或网络错误仍会抛出。
+
+想保留原文里的粗体、链接等格式，把 `target.text` 和记录格式位置的 `entities=target.entities` 一起传入。媒体说明则用 `target.caption` 和 `entities=target.caption_entities`。不要同时强制 HTML 或 Markdown 解析。
 
 ## 下载媒体、处理后回发
 
-`await msg.download()` 返回的文件只在**本次事件内**有效，事件结束就会自动清理；如果要保存或继续处理，在函数返回前处理完毕或复制到自己的目录：
+回复一条带附件的消息发 `.savecopy`，插件会把文件保存在自己的 `saved/` 目录里，再以文档形式发回当前聊天。只在适合公开副本的聊天里使用。
 
 ```python
-from pathlib import Path
-from telebox import Message, client, command
+from telebox import Message, client, data_dir, listener
 
 
-@command("save")
-async def save_media(msg: Message):
-    """把回复的媒体保存到本地 ~/saved_media/。"""
+@listener("savecopy")
+async def save_copy(msg: Message):
     target = await msg.get_reply_message()
-    if target is None or target.media is None:
-        await msg.edit("请回复一条带图片或文件的消息")
+    if msg.chat is None or target is None or target.empty:
+        await msg.edit("请回复一条带媒体的消息")
         return
 
-    tmp_path = await target.download()
-    if tmp_path is None:
-        await msg.edit("下载失败")
+    directory = data_dir / "saved"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = await target.download(file_name=directory)
+    if path is None:
+        await msg.edit("没有可下载的媒体")
         return
 
-    dest_dir = Path.home() / "saved_media"
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    name = target.media.file_name or f"{target.chat.id}_{target.id}"
-    dest = dest_dir / name
-    dest.write_bytes(Path(tmp_path).read_bytes())
-
-    await msg.edit(f"已保存到 {dest}")
+    await client.send_document(msg.chat.id, path, caption="备份文件")
+    await msg.edit("已保存并回发备份文件。")
 ```
 
-上传本地文件时使用 `client.send_photo()` 或 `client.send_file()`：
+想在回发前处理文件，在 `download()` 成功后、`send_document()` 前读写 `path` 指向的文件。没有可下载的媒体时拿到的是 `None`，所以示例先检查再上传。要按照片发送，换成 `send_photo()`；上传不会删除源文件。
+
+- **长期留存**：`await target.download()` 返回文件路径，文件默认放在运行时工作目录下的 `downloads/`，命令结束或插件重载后仍在。
+- **自己选目录或文件名**：用 `file_name`。示例先建好 `data_dir / "saved"` 再传入。传已有目录或末尾带 `/` 的路径会自动命名，重名时换个名字；指定具体文件名则会在下载成功后替换已有的普通文件。
+- **只在这次回调里处理**：用 `temporary=True` 拿到临时文件路径，事件结束后文件会被清理。要留到下次命令再用，就别选这个模式。
+- **直接把内容交给能读文件对象的代码**：用 `in_memory=True`，返回二进制文件对象而不是路径。上限 64 MiB，更大的文件改存磁盘。
+
+## 跨事件操作旧消息
+
+想让同一条消息每分钟显示最新时间，发 `.setclock` 新建一条时钟消息，再让定时任务反复编辑它。命令结束后，定时任务不能再拿当时的 `Message` 调用 `edit()`，所以只存聊天和消息 ID，每次更新前重新查询：
 
 ```python
-await client.send_file(msg.chat.id, dest, caption="备份文件", parse_mode=None)
-```
-
-::: info 说明
-`send_photo()` 和 `send_file()` 只接收本地可读路径（`str` 或 `Path`），不接收 URL；上传后 MaidBox **不会删除**你的源文件。
-:::
-
-## 跨事件操作旧消息（`command` + `cron`）
-
-不能把 `Message` 对象存进全局变量留给定时任务去 `edit()`。正确做法是**只保存 `chat_id` 和 `message_id`**（要跨重载保留就写到 JSON 文件），下次触发时再用 `client.get_messages()` 重新拿代理：
-
-```python
-import json
 from datetime import datetime
-from pathlib import Path
-from telebox import Message, TelegramError, client, command, cron
 
-STATE = Path("maidbox/clock_target.json")
+from telebox import Message, client, cron, listener, storage
 
 
-@command("setclock")
+@listener("setclock")
 async def set_clock(msg: Message):
-    """在当前对话发一条消息，交给定时任务每分钟更新。"""
     sent = await msg.reply("初始化时钟……")
-    STATE.write_text(json.dumps({"chat_id": sent.chat.id, "message_id": sent.id}))
+    storage["clock"] = {"chat_id": sent.chat_id, "message_id": sent.id}
     await msg.edit("已绑定时钟消息")
 
 
 @cron("* * * * *")
 async def tick_clock():
-    if not STATE.exists():
+    clock = storage.get("clock")
+    if not isinstance(clock, dict):
         return
-    data = json.loads(STATE.read_text())
-    try:
-        target = await client.get_messages(data["chat_id"], data["message_id"])
-        if target is None:
-            STATE.unlink(missing_ok=True)  # 消息已被删除，清理记录
-            return
-        await target.edit(f"当前时间：{datetime.now():%Y-%m-%d %H:%M}")
-    except TelegramError as error:
-        if error.code != "CALL_TIMEOUT":
-            raise
+    target = await client.get_messages(clock["chat_id"], clock["message_id"], replies=0)
+    if storage.get("clock") != clock:
+        return
+    if target.empty:
+        del storage["clock"]
+        return
+    await target.edit(f"当前时间：{datetime.now():%Y-%m-%d %H:%M}")
 ```
 
-## 解析多参数 & 捕获错误
+下一次任务触发时，「初始化时钟……」会变成运行环境的本地时间。插件只保存一个 `clock`，再发命令就换一条消息更新。查询期间你可能重新设置了时钟，所以查完再比一次 `storage.get("clock")`，免得误删刚保存的新记录。
 
-发送 `.ban 123456 7 广告刷屏` 时，可以直接用 `user_id, days, reason = msg.args` 解包。若原因可能包含空格，用 `msg.raw_args.split(maxsplit=2)` 只切前两处。
+只查时钟消息本身，不查它回复了谁，传 `replies=0`。查询成功却找不到时钟消息时，`target.empty` 为真，插件会清除绑定。查询抛出异常则保留记录，等下次调度。每个聊天都要独立计时时，可改用[动态调度](/guide/scheduling)。
 
-下面的 `.react` 只接受一个参数，并捕获 Telegram 写操作的错误：
+## 解析参数与处理错误
+
+回复一条消息发 `.reactto 👍`，给它加一个表情回应，成功后删除命令消息。这个命令只接受一个参数，所以检查按空白切分的 `msg.args`。如果改成接收三个参数，最后一个允许带空格，可用 `msg.raw_args.split(maxsplit=2)` 只切两次。
 
 ```python
-from telebox import Message, TelegramError, command
+from telebox import Message, ParseMode, TelegramError, listener
 
 
-@command("react")
-async def react(msg: Message):
-    """给回复的消息加上指定的 emoji 回应。"""
+@listener("reactto")
+async def react_to(msg: Message):
     target = await msg.get_reply_message()
-    if target is None or len(msg.args) != 1:
-        await msg.edit("用法：回复一条消息并发送 .react 👍")
+    if target is None or target.empty or len(msg.args) != 1:
+        await msg.edit("请回复一条消息并在命令后带一个表情。")
         return
 
     try:
@@ -163,12 +247,14 @@ async def react(msg: Message):
         if error.code == "CALL_TIMEOUT":
             await msg.edit("请求超时，回应可能已生效，请勿盲目重试")
         else:
-            await msg.edit(f"操作失败 [{error.code}]：{error.message}")
+            await msg.edit(f"操作失败 [{error.code}]：{error.message}", parse_mode=ParseMode.DISABLED)
         return
 
     await msg.delete()
 ```
 
-::: details 为什么命令里不建议盲目重试 `CALL_TIMEOUT`？
-`CALL_TIMEOUT` 仅代表等不到宿主在 30 秒内返回结果，但发送、编辑、删除等写操作可能已经在 Telegram 服务器端生效。直接重发可能产生重复消息。
-:::
+要分清是加回应失败，还是加完后删除命令失败，只把 `react()` 放进 `try`。捕获 `TelegramError` 后，用 `error.code` 区分原因，`error.message` 查看详情。详情可能包含外部文本；在公开群里可只显示错误码，把详情留在本地日志。
+
+没按时收到结果时，先去 Telegram 看回应是否已经加上，不要直接重发。`CALL_TIMEOUT` 只表示宿主没能及时返回结果，不代表 Telegram 未执行。普通命令没有默认总时限，但单次发送、编辑、删除等操作仍可能超时。具体异常类型见 [SDK 错误](/reference/sdk#错误)。
+
+需要安装依赖，见[包与插件协作](/guide/plugins)；要发 HTTP 请求、管理文件或记录日志，见[插件服务与配置](/guide/services)。

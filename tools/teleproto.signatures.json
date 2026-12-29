@@ -1,5 +1,4 @@
 {
-  "ApiFacade.call": "<R extends { _: keyof RawRequestMap; }>(request: R & RawRequestMap[R[\"_\"]] & CheckedRequest<R>, opts?: ApiCallOptions | undefined): Promise<ApiResult<R>> / <R extends AnyRequest>(request: R, opts?: ApiCallOptions | undefined): Promise<R[\"__response\"]> / <R extends { _: keyof RawRequestMap; } | { classType: \"request\"; __response: unknown; }>(request: R & (R extends { _: infer K extends keyof RawRequestMap; } ? RawRequestMap[K] & CheckedRequest<R> : R extends AnyRequest ? unknown : never), opts?: ApiCallOptions | undefined): Promise<ApiResult<R>>",
   "Channel.id": "BigInteger",
   "Channel.title": "string",
   "Channel.username": "string | undefined",
@@ -13,7 +12,7 @@
   "Message.downloadMedia": "(params?: DownloadMediaInterface | undefined): Promise<string | Buffer | undefined>",
   "Message.downloadMedia:outputFile": "OutFile | undefined",
   "Message.edit": "(params: Omit<EditMessageParams, \"message\">): Promise<Message | undefined>",
-  "Message.edit:formattingEntities": "TypeMessageEntity[] | undefined",
+  "Message.edit:formattingEntities": "Array<TypeMessageEntity> | undefined",
   "Message.edit:parseMode": "any",
   "Message.edit:text": "string | undefined",
   "Message.editDate": "number | undefined",
@@ -34,34 +33,4081 @@
   "Message.rawText": "string",
   "Message.react": "(reaction?: string | BigInteger | TypeReaction | Array<string | BigInteger | TypeReaction> | undefined, big?: boolean | undefined, addToRecent?: boolean | undefined): Promise<TypeUpdates | undefined>",
   "Message.reply": "(params: SendMessageParams): Promise<Message | undefined>",
-  "Message.reply:formattingEntities": "TypeMessageEntity[] | undefined",
+  "Message.reply:formattingEntities": "Array<TypeMessageEntity> | undefined",
   "Message.reply:message": "MessageLike | undefined",
   "Message.reply:parseMode": "any",
   "Message.replyTo": "MessageReplyHeader | undefined",
   "Message.sender": "Entity | undefined",
   "Message.senderId": "BigInteger | undefined",
   "Message.viaBotId": "BigInteger | undefined",
-  "TelegramClient.api": "ApiFacade",
-  "TelegramClient.getEntity": "(entity: EntityLike): Promise<Entity> / (entity: Array<EntityLike>): Promise<Array<Entity>>",
-  "TelegramClient.getInputEntity": "(entity: EntityLike): Promise<TypeInputPeer>",
-  "TelegramClient.getMessages": "(entity: EntityLike | undefined, getMessagesParams?: Partial<IterMessagesParams> | undefined): Promise<TotalList<Message>>",
-  "TelegramClient.getMessages:ids": "number | number[] | TypeInputMessage | TypeInputMessage[] | undefined",
-  "TelegramClient.getPeerId": "(peer: EntityLike, addMark?: boolean | undefined): Promise<string>",
-  "TelegramClient.iterMessages": "(entity: EntityLike | undefined, iterParams?: Partial<IterMessagesParams> | undefined): _IDsIter | _MessagesIter",
-  "TelegramClient.iterMessages:limit": "number | undefined",
-  "TelegramClient.iterMessages:offsetId": "number | undefined",
-  "TelegramClient.sendFile": "(entity: EntityLike, sendFileParams: SendFileInterface): Promise<Message>",
-  "TelegramClient.sendFile:caption": "string | string[] | undefined",
-  "TelegramClient.sendFile:file": "FileLike | FileLike[]",
-  "TelegramClient.sendFile:forceDocument": "boolean | undefined",
-  "TelegramClient.sendFile:formattingEntities": "TypeMessageEntity[] | undefined",
-  "TelegramClient.sendFile:parseMode": "any",
-  "TelegramClient.sendMessage": "(entity: EntityLike, sendMessageParams?: SendMessageParams | undefined): Promise<Message>",
-  "TelegramClient.sendMessage:formattingEntities": "TypeMessageEntity[] | undefined",
-  "TelegramClient.sendMessage:message": "MessageLike | undefined",
-  "TelegramClient.sendMessage:parseMode": "any",
+  "TelegramClient.invoke": "<R extends Api.AnyRequest>(request: R, dcId?: number | undefined, options?: ApiCallOptions | undefined): Promise<R[\"__response\"]>",
   "User.firstName": "string | undefined",
   "User.id": "BigInteger",
   "User.lastName": "string | undefined",
-  "User.username": "string | undefined"
+  "User.username": "string | undefined",
+  "Raw.opaqueInputs": {
+    "InputBotInlineMessageID": [
+      "InputBotInlineMessageID",
+      "InputBotInlineMessageID64"
+    ],
+    "InputChannel": [
+      "Channel",
+      "ChannelForbidden"
+    ],
+    "InputDocument": [
+      "Document"
+    ],
+    "InputFile": [
+      "InputFile",
+      "InputFileBig",
+      "InputFileStoryDocument"
+    ],
+    "InputPeer": [
+      "User",
+      "Chat",
+      "ChatForbidden",
+      "Channel",
+      "ChannelForbidden",
+      "InputPeerEmpty",
+      "InputPeerSelf",
+      "InputPeerChat",
+      "InputPeerUser",
+      "InputPeerChannel",
+      "InputPeerUserFromMessage",
+      "InputPeerChannelFromMessage"
+    ],
+    "InputPhoto": [
+      "Photo"
+    ],
+    "InputStickerSet": [
+      "StickerSet"
+    ],
+    "InputUser": [
+      "User"
+    ]
+  },
+  "Raw.entities": {
+    "bank_card": {
+      "name": "MessageEntityBankCard",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "bank_card"
+    },
+    "blockquote": {
+      "name": "MessageEntityBlockquote",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "collapsed",
+          "true",
+          false,
+          true
+        ],
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "blockquote"
+    },
+    "bold": {
+      "name": "MessageEntityBold",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "bold"
+    },
+    "bot_command": {
+      "name": "MessageEntityBotCommand",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "bot_command"
+    },
+    "cashtag": {
+      "name": "MessageEntityCashtag",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "cashtag"
+    },
+    "code": {
+      "name": "MessageEntityCode",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "code"
+    },
+    "custom_emoji": {
+      "name": "MessageEntityCustomEmoji",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ],
+        [
+          "documentId",
+          "long",
+          false,
+          false
+        ]
+      ],
+      "type": "custom_emoji"
+    },
+    "diff_delete": {
+      "name": "MessageEntityDiffDelete",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "diff_delete"
+    },
+    "diff_insert": {
+      "name": "MessageEntityDiffInsert",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "diff_insert"
+    },
+    "diff_replace": {
+      "name": "MessageEntityDiffReplace",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ],
+        [
+          "oldText",
+          "string",
+          false,
+          false
+        ]
+      ],
+      "type": "diff_replace"
+    },
+    "email": {
+      "name": "MessageEntityEmail",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "email"
+    },
+    "formatted_date": {
+      "name": "MessageEntityFormattedDate",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "relative",
+          "true",
+          false,
+          true
+        ],
+        [
+          "shortTime",
+          "true",
+          false,
+          true
+        ],
+        [
+          "longTime",
+          "true",
+          false,
+          true
+        ],
+        [
+          "shortDate",
+          "true",
+          false,
+          true
+        ],
+        [
+          "longDate",
+          "true",
+          false,
+          true
+        ],
+        [
+          "dayOfWeek",
+          "true",
+          false,
+          true
+        ],
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ],
+        [
+          "date",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "formatted_date"
+    },
+    "hashtag": {
+      "name": "MessageEntityHashtag",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "hashtag"
+    },
+    "italic": {
+      "name": "MessageEntityItalic",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "italic"
+    },
+    "mention": {
+      "name": "MessageEntityMention",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "mention"
+    },
+    "phone_number": {
+      "name": "MessageEntityPhone",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "phone_number"
+    },
+    "pre": {
+      "name": "MessageEntityPre",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ],
+        [
+          "language",
+          "string",
+          false,
+          false
+        ]
+      ],
+      "type": "pre"
+    },
+    "spoiler": {
+      "name": "MessageEntitySpoiler",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "spoiler"
+    },
+    "strikethrough": {
+      "name": "MessageEntityStrike",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "strikethrough"
+    },
+    "text_link": {
+      "name": "MessageEntityTextUrl",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ],
+        [
+          "url",
+          "string",
+          false,
+          false
+        ]
+      ],
+      "type": "text_link"
+    },
+    "text_mention": {
+      "name": "MessageEntityMentionName",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ],
+        [
+          "userId",
+          "long",
+          false,
+          false
+        ]
+      ],
+      "type": "text_mention"
+    },
+    "ton_address": {
+      "name": "MessageEntityTonAddress",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "ton_address"
+    },
+    "underline": {
+      "name": "MessageEntityUnderline",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "underline"
+    },
+    "unknown": {
+      "name": "MessageEntityUnknown",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "unknown"
+    },
+    "url": {
+      "name": "MessageEntityUrl",
+      "result": "MessageEntity",
+      "vector": false,
+      "fields": [
+        [
+          "offset",
+          "int",
+          false,
+          false
+        ],
+        [
+          "length",
+          "int",
+          false,
+          false
+        ]
+      ],
+      "type": "url"
+    }
+  },
+  "Raw.rpcClasses": {
+    "InvalidDCError": [
+      "RPCError",
+      303
+    ],
+    "BadRequestError": [
+      "RPCError",
+      400
+    ],
+    "UnauthorizedError": [
+      "RPCError",
+      401
+    ],
+    "ForbiddenError": [
+      "RPCError",
+      403
+    ],
+    "NotFoundError": [
+      "RPCError",
+      404
+    ],
+    "AuthKeyError": [
+      "RPCError",
+      406
+    ],
+    "FloodError": [
+      "RPCError",
+      420
+    ],
+    "ServerError": [
+      "RPCError",
+      500
+    ],
+    "TimedOutError": [
+      "RPCError",
+      503
+    ],
+    "AboutTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "AccessTokenExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "AccessTokenInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AdExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "AddressInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AdminIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AdminRankEmojiNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "AdminRankInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AdminRightsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "AdminsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "AiComposeTaskMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "AicomposeFloodPremiumError": [
+      "BadRequestError",
+      400
+    ],
+    "AicomposeToneInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AicomposeToneTitleInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AlbumPhotosTooManyError": [
+      "BadRequestError",
+      400
+    ],
+    "ApiIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ApiIdPublishedFloodError": [
+      "BadRequestError",
+      400
+    ],
+    "ArticleTitleEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "AudioContentUrlEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "AudioTitleEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthBytesInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthTokenAlreadyAcceptedError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthTokenExceptionError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthTokenExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthTokenInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthTokenInvalidxError": [
+      "BadRequestError",
+      400
+    ],
+    "AutoarchiveNotAvailableError": [
+      "BadRequestError",
+      400
+    ],
+    "BalanceTooLowError": [
+      "BadRequestError",
+      400
+    ],
+    "BankCardNumberInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BannedRightsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BirthdayAlreadyError": [
+      "BadRequestError",
+      400
+    ],
+    "BirthdayInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BoostNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "BoostPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BoostsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "BoostsRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "BotAlreadyDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "BotAppBotInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotAppInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotAppShortnameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotBusinessMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "BotChannelsNaError": [
+      "BadRequestError",
+      400
+    ],
+    "BotCommandDescriptionInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotCommandInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotCreateLimitExceededError": [
+      "BadRequestError",
+      400
+    ],
+    "BotDomainInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotFallbackUnsupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "BotGamesDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "BotGroupsBlockedError": [
+      "BadRequestError",
+      400
+    ],
+    "BotIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotInlineDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "BotInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotInvoiceInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotNotConnectedYetError": [
+      "BadRequestError",
+      400
+    ],
+    "BotOnesideNotAvailError": [
+      "BadRequestError",
+      400
+    ],
+    "BotPaymentsDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "BotResponseTimeoutError": [
+      "BadRequestError",
+      400
+    ],
+    "BotScoreNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "BotWebviewDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "BotsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "BroadcastIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BroadcastPublicVotersForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "BroadcastRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "BusinessConnectionInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BusinessConnectionNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "BusinessPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BusinessPeerUsageMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "BusinessRecipientsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "BusinessWorkHoursEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "BusinessWorkHoursPeriodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonCopyTextInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonDataInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonPosInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonTextInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonUrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonUserInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ButtonUserPrivacyRestrictedError": [
+      "BadRequestError",
+      400
+    ],
+    "CallAlreadyAcceptedError": [
+      "BadRequestError",
+      400
+    ],
+    "CallAlreadyDeclinedError": [
+      "BadRequestError",
+      400
+    ],
+    "CallNotActiveError": [
+      "BadRequestError",
+      400
+    ],
+    "CallOccupyFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "CallPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CallProtocolFlagsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CallProtocolLayerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CdnMethodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelForumMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelMonoforumUnsupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelParicipantMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelPrivateError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelTooBigError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelTooLargeError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelsAdminLocatedTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelsAdminPublicTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "ChargeAlreadyRefundedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChargeIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ChargeIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatAboutNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatAboutTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatAdminRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatDiscussionUnallowedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatForwardsRestrictedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatInvitePermanentError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatLinkExistsError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatMemberAddFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatPublicRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatRestrictedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatRevokeDateUnsupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatSendInlineForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatTitleEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatTooBigError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatWriteForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatlinkSlugEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatlinkSlugExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatlinksTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatlistExcludeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ChatlistsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "CodeEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "CodeHashInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CodeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CollectibleInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CollectibleNotFoundError": [
+      "BadRequestError",
+      400
+    ],
+    "CollectionIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ColorInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionApiIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionAppVersionEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionLayerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ContactAddMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "ContactIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ContactMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "ContactNameEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ContactReqMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "CreateCallFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "CredentialInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CurrencyTotalAmountInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "CustomReactionsTooManyError": [
+      "BadRequestError",
+      400
+    ],
+    "DataHashSizeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "DataInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "DataJsonInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "DataTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "DateEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "DcIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "DhGAInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "DocumentInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EffectChatInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EffectIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EmailHashExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "EmailInstallMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "EmailInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EmailNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "EmailNotSetupError": [
+      "BadRequestError",
+      400
+    ],
+    "EmailUnconfirmedError": [
+      "BadRequestError",
+      400
+    ],
+    "EmailVerifyExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "EmojiInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EmojiMarkupInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EmojiNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "EmoticonEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "EmoticonInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EmoticonStickerpackMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "EncryptedMessageInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EncryptionAlreadyAcceptedError": [
+      "BadRequestError",
+      400
+    ],
+    "EncryptionAlreadyDeclinedError": [
+      "BadRequestError",
+      400
+    ],
+    "EncryptionDeclinedError": [
+      "BadRequestError",
+      400
+    ],
+    "EncryptionIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EntitiesTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "EntityBoundsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EntityDateFormatInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EntityDateInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "EntityDateTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "EntityMentionUserInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ErrorTextEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ExpireDateInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ExpiresAtInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ExportCardInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ExtendedMediaAmountInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ExtendedMediaEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ExtendedMediaInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ExtendedMediaPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ExternalUrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FileContentTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FileEmtpyError": [
+      "BadRequestError",
+      400
+    ],
+    "FileIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartLengthInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartSizeChangedError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartSizeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartTooBigError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartTooSmallError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FileReferenceEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FileReferenceExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "FileReferenceInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FileTitleEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FileTokenInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FilterIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FilterIncludeEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FilterNotSupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "FilterTitleEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FirstnameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FolderIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FolderIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FormExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "FormIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FormSubmitDuplicateError": [
+      "BadRequestError",
+      400
+    ],
+    "FormUnsupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "ForumEnabledError": [
+      "BadRequestError",
+      400
+    ],
+    "FreshChangeAdminsForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "FromMessageBotDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "FromPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FrozenParticipantMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "GameBotInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GeneralModifyIconForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "GeoPointInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GifContentTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GifIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GiftMonthsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GiftSlugExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "GiftSlugInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GiftStarsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GraphExpiredReloadError": [
+      "BadRequestError",
+      400
+    ],
+    "GraphInvalidReloadError": [
+      "BadRequestError",
+      400
+    ],
+    "GraphOutdatedReloadError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupcallAlreadyDiscardedError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupcallForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupcallInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupcallJoinMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupcallNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupcallSsrcDuplicateMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupedMediaInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "HashInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "HashSizeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "HashtagInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "HideRequesterMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "IdExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "IdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ImageProcessFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "ImportFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ImportFormatDateInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ImportFormatUnrecognizedError": [
+      "BadRequestError",
+      400
+    ],
+    "ImportIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ImportTokenInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InlineResultExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "InputChatlistInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputFilterInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputPeersEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "InputPurposeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputStarsAmountInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputStarsNanosInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputTextEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "InputTextTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "InputUserDeactivatedError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteForbiddenWithJoinasError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteHashEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteHashExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteHashInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteRequestSentError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteRevokedMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteSlugEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteSlugExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "InviteSlugInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InvitesTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "InvoiceInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InvoicePayloadInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "JoinAsPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "LangCodeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "LangCodeNotSupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "LangPackInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "LanguageInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "LastnameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "LimitInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "LimitPerPostInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "LinkNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "LocationInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ManagerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ManagerPermissionMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "MaxDateInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MaxIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MaxQtsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "Md5ChecksumInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaAlreadyPaidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaCaptionTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaGroupedInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaNewInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaPrevInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaTtlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MediaVideoStoryMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "MegagroupGeoRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "MegagroupIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MegagroupPrehistoryHiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "MegagroupRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageEditTimeExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageIdsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageNotReadYetError": [
+      "BadRequestError",
+      400
+    ],
+    "MessagePollClosedError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "MessageTooOldError": [
+      "BadRequestError",
+      400
+    ],
+    "MethodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MinDateInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MonthInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MsgIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "MsgTooOldError": [
+      "BadRequestError",
+      400
+    ],
+    "MsgVoiceMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "MsgVoiceTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "MsgWaitError": [
+      "BadRequestError",
+      400
+    ],
+    "MultiMediaTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "NameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "NeedActionMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "NewSaltInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "NewSettingsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "NewSettingsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "NextOffsetInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "NoPaymentNeededError": [
+      "BadRequestError",
+      400
+    ],
+    "NogeneralHideForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "NotEligibleError": [
+      "BadRequestError",
+      400
+    ],
+    "NotJoinedError": [
+      "BadRequestError",
+      400
+    ],
+    "OffsetInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "OffsetPeerIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "OptionInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "OptionsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "OrderInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PackShortNameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PackShortNameOccupiedError": [
+      "BadRequestError",
+      400
+    ],
+    "PackTitleInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PackTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ParentPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ParticipantIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ParticipantJoinMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "ParticipantVersionOutdatedError": [
+      "BadRequestError",
+      400
+    ],
+    "ParticipantsTooFewError": [
+      "BadRequestError",
+      400
+    ],
+    "PasskeyOriginMismatchError": [
+      "BadRequestError",
+      400
+    ],
+    "PasswordEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PasswordHashInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PasswordMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "PasswordRecoveryExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "PasswordRecoveryNaError": [
+      "BadRequestError",
+      400
+    ],
+    "PasswordRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "PaymentCredentialsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PaymentProviderInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PaymentRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "PeerHistoryEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PeerIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PeerIdNotSupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "PeerTypesInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PeersListEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PersistentTimestampEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PersistentTimestampInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneCodeEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneCodeExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneCodeHashEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneCodeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneHashExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneNotOccupiedError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneNumberAppSignupForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneNumberBannedError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneNumberFloodError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneNumberInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneNumberOccupiedError": [
+      "BadRequestError",
+      400
+    ],
+    "PhoneNumberUnoccupiedError": [
+      "BadRequestError",
+      400
+    ],
+    "PhonePasswordProtectedError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoContentTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoContentUrlEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoCropFileMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoCropSizeSmallError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoExtInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoFileMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoInvalidDimensionsError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoSaveFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PhotoThumbUrlEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "PinRestrictedError": [
+      "BadRequestError",
+      400
+    ],
+    "PinnedDialogsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "PinnedTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "PinnedTopicNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "PollAnswerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PollAnswersInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PollOptionDuplicateError": [
+      "BadRequestError",
+      400
+    ],
+    "PollOptionInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PollQuestionInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PremiumAccountRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "PremiumPurposeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PricingChatInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PrivacyKeyInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PrivacyTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "PrivacyValueInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PublicBroadcastExpectedError": [
+      "BadRequestError",
+      400
+    ],
+    "PublicKeyInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PublicKeyRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "PurposeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "QueryIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "QueryIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "QueryTooShortError": [
+      "BadRequestError",
+      400
+    ],
+    "QuickRepliesBotNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "QuickRepliesTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "QuizAnswerMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "QuizCorrectAnswerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "QuizCorrectAnswersEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "QuizCorrectAnswersTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "QuizMultipleInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "QuoteTextInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "RaiseHandForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "RandomIdDuplicateError": [
+      "BadRequestError",
+      400
+    ],
+    "RandomIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "RandomIdExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "RandomIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "RandomLengthInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "RangesInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ReactionEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ReactionInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ReactionsCountInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ReactionsTooManyError": [
+      "BadRequestError",
+      400
+    ],
+    "ReceiptEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyMarkupBuyEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyMarkupGameEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyMarkupInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyMarkupTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyMessageIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyMessagesTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyToInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyToMonoforumPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ReplyToUserInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "RequestMsgExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "RequestTokenInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ResellStarsTooFewError": [
+      "BadRequestError",
+      400
+    ],
+    "ResellStarsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "ResetRequestMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "ResultIdDuplicateError": [
+      "BadRequestError",
+      400
+    ],
+    "ResultIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ResultIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ResultTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ResultsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "RevoteNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "RightsNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "RingtoneInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "RingtoneMimeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "RsaDecryptFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "SavedIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ScheduleBotNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "ScheduleDateInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ScheduleDateTooLateError": [
+      "BadRequestError",
+      400
+    ],
+    "ScheduleStatusPrivateError": [
+      "BadRequestError",
+      400
+    ],
+    "ScheduleTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "ScoreInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SearchQueryEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "SearchWithLinkNotSupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "SecondsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SecureSecretRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "SelfDeleteRestrictedError": [
+      "BadRequestError",
+      400
+    ],
+    "SendAsPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SendMessageGameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SendMessageMediaInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SendMessageTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SettingsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "Sha256HashInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ShortNameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ShortNameOccupiedError": [
+      "BadRequestError",
+      400
+    ],
+    "ShortcutInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SlotsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "SlowmodeMultiMsgsDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "SlugInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SmsCodeCreateFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "SmsjobIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SrpAInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SrpIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SrpPasswordChangedError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftAlreadyConvertedError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftAlreadyRefundedError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftAlreadyUpgradedError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftAttributeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftMessageInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftNotFoundError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftNotOwnerError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftNotUniqueError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftObjectInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftOfferInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftOfferNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftOwnerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftResellCurrencyNotAllowedError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftSlugInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftUpgradeUnavailableError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftUsageLimitedError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftUserUsageLimitedError": [
+      "BadRequestError",
+      400
+    ],
+    "StarrefAwaitingEndError": [
+      "BadRequestError",
+      400
+    ],
+    "StarrefExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "StarrefHashRevokedError": [
+      "BadRequestError",
+      400
+    ],
+    "StarrefPermilleInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StarrefPermilleTooLowError": [
+      "BadRequestError",
+      400
+    ],
+    "StarsAmountInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StarsInvoiceInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StarsPaymentRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "StartParamEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "StartParamInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StartParamTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerDocumentInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerEmojiInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerGifDimensionsError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerMimeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerPngDimensionsError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerPngNopngError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerTgsNodocError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerTgsNotgsError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerThumbPngNopngError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerThumbTgsNotgsError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerVideoBigError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerVideoNodocError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerVideoNowebmError": [
+      "BadRequestError",
+      400
+    ],
+    "StickerpackStickersTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "StickersEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "StickersTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "StickersetInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StoriesNeverCreatedError": [
+      "BadRequestError",
+      400
+    ],
+    "StoriesTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "StoryIdEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "StoryIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "StoryNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "StoryPeriodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SubscriptionExportMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "SubscriptionIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SubscriptionPeriodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SuggestedPostAmountInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SuggestedPostPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "SwitchPmTextEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "SwitchWebviewUrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TakeoutInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TakeoutRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "TaskAlreadyExistsError": [
+      "BadRequestError",
+      400
+    ],
+    "TempAuthKeyAlreadyBoundError": [
+      "BadRequestError",
+      400
+    ],
+    "TempAuthKeyEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "TermsUrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TextdraftPeerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ThemeFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ThemeFormatInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ThemeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ThemeMimeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ThemeParamsInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ThemeSlugInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ThemeTitleInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TimezoneInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TitleInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TmpPasswordDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "TmpPasswordInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ToIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ToLangInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TodoItemDuplicateError": [
+      "BadRequestError",
+      400
+    ],
+    "TodoItemsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "TodoItemsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "TodoNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "TokenEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "TokenInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TokenTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicCloseSeparatelyError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicClosedError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicDeletedError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicHideSeparatelyError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicTitleEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "TopicsEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "TransactionIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TranscriptionFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "TranslateReqQuotaExceededError": [
+      "BadRequestError",
+      400
+    ],
+    "TtlDaysInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TtlMediaInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TtlPeriodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "TypesEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "UnsupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "UntilDateInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UrlExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "UrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UsageLimitInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UserAdminInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UserAlreadyInvitedError": [
+      "BadRequestError",
+      400
+    ],
+    "UserAlreadyParticipantError": [
+      "BadRequestError",
+      400
+    ],
+    "UserBannedInChannelError": [
+      "BadRequestError",
+      400
+    ],
+    "UserBlockedError": [
+      "BadRequestError",
+      400
+    ],
+    "UserBotError": [
+      "BadRequestError",
+      400
+    ],
+    "UserBotInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UserBotRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "UserBotToBotDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "UserChannelsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "UserCreatorError": [
+      "BadRequestError",
+      400
+    ],
+    "UserGiftUnavailableError": [
+      "BadRequestError",
+      400
+    ],
+    "UserIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UserInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UserIsBlockedError": [
+      "BadRequestError",
+      400
+    ],
+    "UserIsBotError": [
+      "BadRequestError",
+      400
+    ],
+    "UserKickedError": [
+      "BadRequestError",
+      400
+    ],
+    "UserNotMutualContactError": [
+      "BadRequestError",
+      400
+    ],
+    "UserNotParticipantError": [
+      "BadRequestError",
+      400
+    ],
+    "UserPublicMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "UserVolumeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UsernameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UsernameNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "UsernameNotOccupiedError": [
+      "BadRequestError",
+      400
+    ],
+    "UsernameOccupiedError": [
+      "BadRequestError",
+      400
+    ],
+    "UsernamePurchaseAvailableError": [
+      "BadRequestError",
+      400
+    ],
+    "UsernameSuffixMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "UsernamesActiveTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "UserpicUploadRequiredError": [
+      "BadRequestError",
+      400
+    ],
+    "UsersTooFewError": [
+      "BadRequestError",
+      400
+    ],
+    "UsersTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "VenueIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "VideoContentTypeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "VideoDurationInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "VideoFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "VideoPauseForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "VideoStopForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "VideoTitleEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "VoiceMessagesForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "WallpaperFileInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WallpaperInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WallpaperMimeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WallpaperNotFoundError": [
+      "BadRequestError",
+      400
+    ],
+    "WcConvertUrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebappReqIdInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebauthTokenExpiredError": [
+      "BadRequestError",
+      400
+    ],
+    "WebdocumentInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebdocumentMimeInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebdocumentSizeTooBigError": [
+      "BadRequestError",
+      400
+    ],
+    "WebdocumentUrlEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "WebdocumentUrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebpageCurlFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "WebpageMediaEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "WebpageNotFoundError": [
+      "BadRequestError",
+      400
+    ],
+    "WebpageUrlInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebpushAuthInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebpushKeyInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "WebpushTokenInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "YouBlockedUserError": [
+      "BadRequestError",
+      400
+    ],
+    "BotMethodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionDeviceModelEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionLangPackInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionNotInitedError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionSystemEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "ConnectionSystemLangCodeEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "InputConstructorInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputFetchErrorError": [
+      "BadRequestError",
+      400
+    ],
+    "InputFetchFailError": [
+      "BadRequestError",
+      400
+    ],
+    "InputLayerInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputMethodInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "InputRequestTooLongError": [
+      "BadRequestError",
+      400
+    ],
+    "PeerFloodError": [
+      "BadRequestError",
+      400
+    ],
+    "StickersetNotModifiedError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthTokenInvalid2Error": [
+      "BadRequestError",
+      400
+    ],
+    "BasePortLocInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "BotCommandsTooMuchError": [
+      "BadRequestError",
+      400
+    ],
+    "BotMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "BotPollsDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "BroadcastCallsDisabledError": [
+      "BadRequestError",
+      400
+    ],
+    "ChannelBannedError": [
+      "BadRequestError",
+      400
+    ],
+    "ExpireForbiddenError": [
+      "BadRequestError",
+      400
+    ],
+    "FieldNameEmptyError": [
+      "BadRequestError",
+      400
+    ],
+    "FieldNameInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePart0MissingError": [
+      "BadRequestError",
+      400
+    ],
+    "GroupCallInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "PollUnsupportedError": [
+      "BadRequestError",
+      400
+    ],
+    "ReflectorNotAvailableError": [
+      "BadRequestError",
+      400
+    ],
+    "ShortnameOccupyFailedError": [
+      "BadRequestError",
+      400
+    ],
+    "TypeConstructorInvalidError": [
+      "BadRequestError",
+      400
+    ],
+    "UnknownErrorError": [
+      "BadRequestError",
+      400
+    ],
+    "AuthKeyUnregisteredError": [
+      "UnauthorizedError",
+      401
+    ],
+    "AuthKeyInvalidError": [
+      "UnauthorizedError",
+      401
+    ],
+    "AuthKeyPermEmptyError": [
+      "UnauthorizedError",
+      401
+    ],
+    "SessionExpiredError": [
+      "UnauthorizedError",
+      401
+    ],
+    "SessionPasswordNeededError": [
+      "UnauthorizedError",
+      401
+    ],
+    "SessionRevokedError": [
+      "UnauthorizedError",
+      401
+    ],
+    "UserDeactivatedError": [
+      "UnauthorizedError",
+      401
+    ],
+    "UserDeactivatedBanError": [
+      "UnauthorizedError",
+      401
+    ],
+    "ActiveUserRequiredError": [
+      "UnauthorizedError",
+      401
+    ],
+    "AccessDeniedError": [
+      "ForbiddenError",
+      403
+    ],
+    "AllowPaymentRequiredError": [
+      "ForbiddenError",
+      403
+    ],
+    "BotAccessForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "BotForumCreateForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "BotGuardNotSupportedError": [
+      "ForbiddenError",
+      403
+    ],
+    "BotVerifierForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "BroadcastForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChannelPublicGroupNaError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatActionForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatAdminInviteRequiredError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatGuestSendForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendAudiosForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendDocsForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendGameForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendGifsForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendMediaForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendPhotosForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendPlainForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendPollForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendRoundvideosForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendStickersForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendVideosForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendVoicesForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatSendWebpageForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatTypeInvalidError": [
+      "ForbiddenError",
+      403
+    ],
+    "EditBotInviteForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "GroupcallAlreadyStartedError": [
+      "ForbiddenError",
+      403
+    ],
+    "GroupcallChangeForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "InlineBotRequiredError": [
+      "ForbiddenError",
+      403
+    ],
+    "MessageAuthorRequiredError": [
+      "ForbiddenError",
+      403
+    ],
+    "MessageDeleteForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "PollVoteRequiredError": [
+      "ForbiddenError",
+      403
+    ],
+    "PrivacyPremiumRequiredError": [
+      "ForbiddenError",
+      403
+    ],
+    "PublicChannelMissingError": [
+      "ForbiddenError",
+      403
+    ],
+    "RightForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "SensitiveChangeForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "UserDeletedError": [
+      "ForbiddenError",
+      403
+    ],
+    "UserDisallowedStargiftsError": [
+      "ForbiddenError",
+      403
+    ],
+    "UserPermissionDeniedError": [
+      "ForbiddenError",
+      403
+    ],
+    "UserPrivacyRestrictedError": [
+      "ForbiddenError",
+      403
+    ],
+    "UserRestrictedError": [
+      "ForbiddenError",
+      403
+    ],
+    "YourPrivacyRestrictedError": [
+      "ForbiddenError",
+      403
+    ],
+    "ChatForbiddenError": [
+      "ForbiddenError",
+      403
+    ],
+    "NotAllowedError": [
+      "ForbiddenError",
+      403
+    ],
+    "ApiGiftRestrictedUpdateAppError": [
+      "AuthKeyError",
+      406
+    ],
+    "BusinessAddressActiveError": [
+      "AuthKeyError",
+      406
+    ],
+    "CallProtocolCompatLayerInvalidError": [
+      "AuthKeyError",
+      406
+    ],
+    "EditMessageTempRestrictedError": [
+      "AuthKeyError",
+      406
+    ],
+    "FilerefUpgradeNeededError": [
+      "AuthKeyError",
+      406
+    ],
+    "FreshChangePhoneForbiddenError": [
+      "AuthKeyError",
+      406
+    ],
+    "FreshResetAuthorisationForbiddenError": [
+      "AuthKeyError",
+      406
+    ],
+    "PaymentUnsupportedError": [
+      "AuthKeyError",
+      406
+    ],
+    "PhonePasswordFloodError": [
+      "AuthKeyError",
+      406
+    ],
+    "PollCountryRestrictedError": [
+      "AuthKeyError",
+      406
+    ],
+    "PollMemberRestrictedError": [
+      "AuthKeyError",
+      406
+    ],
+    "PrecheckoutFailedError": [
+      "AuthKeyError",
+      406
+    ],
+    "PremiumCurrentlyUnavailableError": [
+      "AuthKeyError",
+      406
+    ],
+    "SendCodeUnavailableError": [
+      "AuthKeyError",
+      406
+    ],
+    "StargiftExportInProgressError": [
+      "AuthKeyError",
+      406
+    ],
+    "StarsFormAmountMismatchError": [
+      "AuthKeyError",
+      406
+    ],
+    "StickersetOwnerAnonymousError": [
+      "AuthKeyError",
+      406
+    ],
+    "TranslationsDisabledError": [
+      "AuthKeyError",
+      406
+    ],
+    "UpdateAppToLoginError": [
+      "AuthKeyError",
+      406
+    ],
+    "UserpicPrivacyRequiredError": [
+      "AuthKeyError",
+      406
+    ],
+    "AuthKeyDuplicatedError": [
+      "AuthKeyError",
+      406
+    ],
+    "PreviousChatImportActiveWaitXminError": [
+      "AuthKeyError",
+      406
+    ],
+    "FrozenMethodInvalidError": [
+      "FloodError",
+      420
+    ],
+    "AicomposeTimeoutError": [
+      "ServerError",
+      500
+    ],
+    "AuthKeyUnsynchronizedError": [
+      "ServerError",
+      500
+    ],
+    "AuthRestartError": [
+      "ServerError",
+      500
+    ],
+    "CdnUploadTimeoutError": [
+      "ServerError",
+      500
+    ],
+    "ChatIdGenerateFailedError": [
+      "ServerError",
+      500
+    ],
+    "OauthRequestInvalidError": [
+      "ServerError",
+      500
+    ],
+    "PersistentTimestampOutdatedError": [
+      "ServerError",
+      500
+    ],
+    "SendMediaInvalidError": [
+      "ServerError",
+      500
+    ],
+    "SignInFailedError": [
+      "ServerError",
+      500
+    ],
+    "TranslateReqFailedError": [
+      "ServerError",
+      500
+    ],
+    "TranslationTimeoutError": [
+      "ServerError",
+      500
+    ],
+    "ChatGetFailedError": [
+      "ServerError",
+      500
+    ],
+    "ChpCallFailError": [
+      "ServerError",
+      500
+    ],
+    "EncryptionOccupyFailedError": [
+      "ServerError",
+      500
+    ],
+    "GroupcallAddParticipantsFailedError": [
+      "ServerError",
+      500
+    ],
+    "HistoryGetFailedError": [
+      "ServerError",
+      500
+    ],
+    "MemberNoLocationError": [
+      "ServerError",
+      500
+    ],
+    "MemberOccupyPrimaryLocFailedError": [
+      "ServerError",
+      500
+    ],
+    "MsgidDecreaseRetryError": [
+      "ServerError",
+      500
+    ],
+    "MtSendQueueTooLongError": [
+      "ServerError",
+      500
+    ],
+    "NeedChatInvalidError": [
+      "ServerError",
+      500
+    ],
+    "NeedMemberInvalidError": [
+      "ServerError",
+      500
+    ],
+    "ParticipantCallFailedError": [
+      "ServerError",
+      500
+    ],
+    "PostponedTimeoutError": [
+      "ServerError",
+      500
+    ],
+    "PtsChangeEmptyError": [
+      "ServerError",
+      500
+    ],
+    "RegIdGenerateFailedError": [
+      "ServerError",
+      500
+    ],
+    "RpcCallFailError": [
+      "ServerError",
+      500
+    ],
+    "RpcMcgetFailError": [
+      "ServerError",
+      500
+    ],
+    "StorageCheckFailedError": [
+      "ServerError",
+      500
+    ],
+    "StoreInvalidScalarTypeError": [
+      "ServerError",
+      500
+    ],
+    "UnknownMethodError": [
+      "ServerError",
+      500
+    ],
+    "WorkerBusyTooLongRetryError": [
+      "ServerError",
+      500
+    ],
+    "TimeoutError": [
+      "TimedOutError",
+      503
+    ],
+    "MsgWaitTimeoutError": [
+      "TimedOutError",
+      503
+    ],
+    "AnonymousReactionsDisabledError": [
+      "ForbiddenError",
+      403
+    ],
+    "NetworkMigrateError": [
+      "InvalidDCError",
+      303
+    ],
+    "PhoneMigrateError": [
+      "InvalidDCError",
+      303
+    ],
+    "StatsMigrateError": [
+      "InvalidDCError",
+      303
+    ],
+    "UserMigrateError": [
+      "InvalidDCError",
+      303
+    ],
+    "PasswordTooFreshError": [
+      "BadRequestError",
+      400
+    ],
+    "SessionTooFreshError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftResellTooEarlyError": [
+      "BadRequestError",
+      400
+    ],
+    "StargiftTransferTooEarlyError": [
+      "BadRequestError",
+      400
+    ],
+    "StoryLiveAlreadyError": [
+      "BadRequestError",
+      400
+    ],
+    "StorySendFloodMonthlyError": [
+      "BadRequestError",
+      400
+    ],
+    "StorySendFloodWeeklyError": [
+      "BadRequestError",
+      400
+    ],
+    "FileMigrateError": [
+      "BadRequestError",
+      400
+    ],
+    "FilePartMissingError": [
+      "BadRequestError",
+      400
+    ],
+    "PreviousChatImportActiveWaitMinError": [
+      "AuthKeyError",
+      406
+    ],
+    "TwoFaConfirmWaitError": [
+      "FloodError",
+      420
+    ],
+    "FloodWaitError": [
+      "FloodError",
+      420
+    ],
+    "PremiumSubActiveUntilError": [
+      "FloodError",
+      420
+    ],
+    "SlowModeWaitError": [
+      "FloodError",
+      420
+    ],
+    "TakeoutInitDelayError": [
+      "FloodError",
+      420
+    ],
+    "InterdcCallErrorError": [
+      "ServerError",
+      500
+    ],
+    "InterdcCallRichErrorError": [
+      "ServerError",
+      500
+    ],
+    "FloodTestPhoneWaitError": [
+      "FloodError",
+      420
+    ]
+  },
+  "Raw.rpcBase": {
+    "303": "InvalidDCError",
+    "400": "BadRequestError",
+    "401": "UnauthorizedError",
+    "403": "ForbiddenError",
+    "404": "NotFoundError",
+    "406": "AuthKeyError",
+    "420": "FloodError",
+    "500": "ServerError",
+    "503": "TimedOutError"
+  },
+  "Raw.rpcPatterns": [
+    [
+      "^NETWORK_MIGRATE_(\\d+)$",
+      "NetworkMigrateError"
+    ],
+    [
+      "^PHONE_MIGRATE_(\\d+)$",
+      "PhoneMigrateError"
+    ],
+    [
+      "^STATS_MIGRATE_(\\d+)$",
+      "StatsMigrateError"
+    ],
+    [
+      "^USER_MIGRATE_(\\d+)$",
+      "UserMigrateError"
+    ],
+    [
+      "^EMAIL_UNCONFIRMED_(\\d+)$",
+      "EmailUnconfirmedError"
+    ],
+    [
+      "^FILE_REFERENCE_(\\d+)_EMPTY$",
+      "FileReferenceEmptyError"
+    ],
+    [
+      "^FILE_REFERENCE_(\\d+)_EXPIRED$",
+      "FileReferenceExpiredError"
+    ],
+    [
+      "^FILE_REFERENCE_(\\d+)_INVALID$",
+      "FileReferenceInvalidError"
+    ],
+    [
+      "^PASSWORD_TOO_FRESH_(\\d+)$",
+      "PasswordTooFreshError"
+    ],
+    [
+      "^SESSION_TOO_FRESH_(\\d+)$",
+      "SessionTooFreshError"
+    ],
+    [
+      "^STARGIFT_RESELL_TOO_EARLY_(\\d+)$",
+      "StargiftResellTooEarlyError"
+    ],
+    [
+      "^STARGIFT_TRANSFER_TOO_EARLY_(\\d+)$",
+      "StargiftTransferTooEarlyError"
+    ],
+    [
+      "^STORY_LIVE_ALREADY_(\\d+)$",
+      "StoryLiveAlreadyError"
+    ],
+    [
+      "^STORY_SEND_FLOOD_MONTHLY_(\\d+)$",
+      "StorySendFloodMonthlyError"
+    ],
+    [
+      "^STORY_SEND_FLOOD_WEEKLY_(\\d+)$",
+      "StorySendFloodWeeklyError"
+    ],
+    [
+      "^FILE_MIGRATE_(\\d+)$",
+      "FileMigrateError"
+    ],
+    [
+      "^FILE_PART_(\\d+)_MISSING$",
+      "FilePartMissingError"
+    ],
+    [
+      "^ALLOW_PAYMENT_REQUIRED_(\\d+)$",
+      "AllowPaymentRequiredError"
+    ],
+    [
+      "^PREVIOUS_CHAT_IMPORT_ACTIVE_WAIT_(\\d+)MIN$",
+      "PreviousChatImportActiveWaitMinError"
+    ],
+    [
+      "^2FA_CONFIRM_WAIT_(\\d+)$",
+      "TwoFaConfirmWaitError"
+    ],
+    [
+      "^FLOOD_PREMIUM_WAIT_(\\d+)$",
+      "FloodWaitError"
+    ],
+    [
+      "^FLOOD_WAIT_(\\d+)$",
+      "FloodWaitError"
+    ],
+    [
+      "^PREMIUM_SUB_ACTIVE_UNTIL_(\\d+)$",
+      "PremiumSubActiveUntilError"
+    ],
+    [
+      "^SLOWMODE_WAIT_(\\d+)$",
+      "SlowModeWaitError"
+    ],
+    [
+      "^TAKEOUT_INIT_DELAY_(\\d+)$",
+      "TakeoutInitDelayError"
+    ],
+    [
+      "^AUTH_RESTART_(\\d+)$",
+      "AuthRestartError"
+    ],
+    [
+      "^INTERDC_(\\d+)_CALL_ERROR$",
+      "InterdcCallErrorError"
+    ],
+    [
+      "^INTERDC_(\\d+)_CALL_RICH_ERROR$",
+      "InterdcCallRichErrorError"
+    ],
+    [
+      "^FLOOD_TEST_PHONE_WAIT_(\\d+)$",
+      "FloodTestPhoneWaitError"
+    ]
+  ],
+  "Raw.rpcAliases": {
+    "FrozenError": "FloodError",
+    "FrozenMethodError": "FrozenMethodInvalidError",
+    "FrozenParticipantError": "FrozenParticipantMissingError"
+  }
 }

@@ -2,8 +2,10 @@ import asyncio
 import unittest
 from pathlib import Path
 
-from telebox import Channel, Message, MessageEntity, TelegramError, User, client, raw
+from telebox import TelegramError, client, raw
 from telebox._context import EventContext, current_event
+from telebox.enums import ChatType, ParseMode
+from telebox.types import Chat, Message, MessageEntity, User
 
 
 CHAT = -1009223372036854775807
@@ -65,11 +67,14 @@ class SdkTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.host.calls, [])
 
         async def respond(method, params):
-            return None
+            return snapshot(text=params['text'], entities=params.get('entities', []))
 
         self.host.respond = respond
-        self.assertIsNone(await msg.edit(msg.text, entities=msg.entities))
-        self.assertIsNone(await msg.edit('<b>literal</b>'))
+        edited = await msg.edit(msg.text, entities=msg.entities)
+        self.assertIsNot(edited, msg)
+        self.assertEqual(edited.entities, msg.entities)
+        literal = await msg.edit('<b>literal</b>', ParseMode.DISABLED)
+        self.assertEqual(literal.text, '<b>literal</b>')
         self.assertEqual(self.host.calls, [('m42', 'edit', {'text': msg.text, 'entities': [
             {'type': 'custom_emoji', 'offset': 1, 'length': 2, 'document_id': str(WIDE)},
         ]}), ('m42', 'edit', {'text': '<b>literal</b>'})])
@@ -79,7 +84,9 @@ class SdkTest(unittest.IsolatedAsyncioTestCase):
         msg = Message._from_snapshot(snapshot(sender={'ref': 'channel', 'type': 'channel', 'id': str(WIDE),
                                                       'title': 'Announcements'}), self.event)
         self.assertIsNone(msg.from_user)
-        self.assertIsInstance(msg.sender_chat, Channel)
+        self.assertIsInstance(msg.sender_chat, Chat)
+        self.assertEqual(msg.sender_chat.id, CHAT)
+        self.assertIs(msg.sender_chat.type, ChatType.CHANNEL)
         self.assertIs(await msg.get_sender(), msg.sender_chat)
         self.assertIsNone(await msg.get_reply_message())
         self.assertEqual(self.host.calls, [])
@@ -124,35 +131,37 @@ class SdkTest(unittest.IsolatedAsyncioTestCase):
         user = await client.get_users(WIDE)
         self.assertIsInstance(user, User)
         self.assertIs(await client.get_users(WIDE), user)
-        self.assertEqual(self.host.calls[-1][2], {'user_id': str(WIDE)})
+        self.assertEqual(self.host.calls[-1][2], {'user_ids': str(WIDE)})
         self.assertEqual(len(self.host.calls), 3)
 
     async def test_single_lookup_and_lazy_short_history_pages(self):
         async def respond(method, params):
             if method == 'get_messages':
-                return None
-            return {0: [snapshot(9)], 9: [snapshot(8), snapshot(7)]}[params['offset_id']]
+                return {'_type': 'Message', 'id': params['message_ids'], 'empty': True}
+            if params.get('cursor') is None:
+                return {'items': [snapshot(9)], 'cursor': 'next'}
+            return {'items': [snapshot(8), snapshot(7)], 'cursor': None}
 
         self.host.respond = respond
         for invalid in (True, 0, -1, 1 << 31, 1.0):
             with self.assertRaises((ValueError, TypeError)):
                 await client.get_messages(CHAT, invalid)
         self.assertEqual(self.host.calls, [])
-        self.assertIsNone(await client.get_messages(CHAT, (1 << 31) - 1))
-        self.assertEqual(self.host.calls.pop(), ('client', 'get_messages',
-                                                  {'chat_id': str(CHAT), 'message_id': (1 << 31) - 1}))
-        self.assertEqual([msg async for msg in client.get_chat_history(CHAT, 0)], [])
+        message = await client.get_messages(CHAT, (1 << 31) - 1)
+        self.assertTrue(message.empty)
+        self.assertIsNone(message.chat)
+        target, method, params = self.host.calls.pop()
+        self.assertEqual((target, method), ('client', 'get_messages'))
+        self.assertEqual((params['chat_id'], params['message_ids']), (str(CHAT), (1 << 31) - 1))
         with self.assertRaises(ValueError):
             await anext(client.get_chat_history(CHAT, -1))
-        history = client.get_chat_history(CHAT, 3)
+        history = client.get_chat_history(CHAT, 0)
         self.assertEqual(self.host.calls, [])
         self.assertEqual((await anext(history)).id, 9)
         self.assertEqual(len(self.host.calls), 1)
+        self.assertNotIn('cursor', self.host.calls[0][2])
         self.assertEqual([msg.id async for msg in history], [8, 7])
-        self.assertEqual([request[2] for request in self.host.calls], [
-            {'chat_id': str(CHAT), 'limit': 3, 'offset_id': 0},
-            {'chat_id': str(CHAT), 'limit': 2, 'offset_id': 9},
-        ])
+        self.assertEqual(self.host.calls[1][2]['cursor'], 'next')
 
     async def test_raw_nested_values_and_local_paths(self):
         async def respond(method, params):
@@ -175,6 +184,10 @@ class SdkTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.host.calls[-1][2]['request']['reaction'], [
             {'_': 'reactionCustomEmoji', 'documentId': str(WIDE)},
         ])
-        await client.send_photo(CHAT, Path('a picture.jpg'), '<b>photo</b>', parse_mode='html')
-        self.assertEqual(self.host.calls[-1][2], {'chat_id': str(CHAT), 'path': str(Path('a picture.jpg').absolute()),
-                                                  'caption': '<b>photo</b>', 'parse_mode': 'html'})
+        await client.send_photo(CHAT, Path('a picture.jpg'), '<b>photo</b>', parse_mode=ParseMode.HTML)
+        params = self.host.calls[-1][2]
+        self.assertEqual(params['photo'], {'_type': 'LocalMedia', 'path': str(Path('a picture.jpg').absolute())})
+        self.assertEqual(params['chat_id'], str(CHAT))
+        self.assertEqual(params['caption'], 'photo')
+        self.assertEqual(params['caption_entities'], [{'type': 'bold', 'offset': 0, 'length': 5}])
+        self.assertNotIn('parse_mode', params)

@@ -1,20 +1,38 @@
 import ast
 import re
-import sys
+from collections.abc import Container
+from dataclasses import dataclass
 from pathlib import Path
+
+from packaging.specifiers import SpecifierSet
+from packaging.version import Version
+
+from ._pip import requirement
 
 HEALTH_COMMAND = "__maidbox_health"
 COMMAND_NAME = re.compile(r"[a-z0-9_]+")
-INVALID_FILENAME = re.compile(r"[/\\\x00-\x1f\x7f\ud800-\udfff]")
-DECLARATIONS = {"command": "commands", "listen": "listeners", "cron": "cronTasks"}
+PLUGIN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
+INVALID_FILENAME = re.compile(r"[\\:\x00-\x1f\x7f\ud800-\udfff]")
+WIRE_KEYS = ("commands", "listeners", "cronTasks")
+DECORATORS = {"listener", "cron", "on_load", "on_unload"}
+MIN_PRIORITY = -(2**31)
+MAX_PRIORITY = 2**31 - 1
 
 
-def plugin_filename(value):
-    return (isinstance(value, str) and value.endswith(".py") and not value.startswith("_")
-            and INVALID_FILENAME.search(value) is None)
+def plugin_filename(value: object) -> bool:
+    if not isinstance(value, str) or INVALID_FILENAME.search(value):
+        return False
+    parts = value.split("/")
+    return (not parts[0].startswith(("_", ".")) and parts[-1].endswith(".py")
+            and len(parts[-1]) > 3 and all(p not in {"", ".", ".."} for p in parts))
 
 
-def command_name(value):
+def plugin_id(value: object) -> bool:
+    return (isinstance(value, str) and PLUGIN_ID.fullmatch(value) is not None
+            and value.lower() not in {"public", "shared"})
+
+
+def command_name(value: object) -> bool:
     return (isinstance(value, str) and COMMAND_NAME.fullmatch(value) is not None
             and value not in {"maid", HEALTH_COMMAND})
 
@@ -44,49 +62,88 @@ def _decorator_name(expr):
     return None
 
 
+def _literal(node):
+    if isinstance(node, ast.Constant):
+        return node.value
+    if (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub))
+            and isinstance(node.operand, ast.Constant) and type(node.operand.value) is int):
+        return -node.operand.value if isinstance(node.op, ast.USub) else node.operand.value
+    raise ValueError("expected a literal value")
+
+
+def command_description(description: str, parameters: str, doc: str | None) -> str:
+    text = description or doc or ""
+    return "\n".join(part for part in (text, parameters) if part)
+
+
+def listener_delivery(has_filter: bool, outgoing: bool | None, edited: bool | None,
+                      keywords: Container[str]) -> tuple[bool, bool]:
+    # A custom predicate can accept any update; explicit booleans still constrain it.
+    return (outgoing if outgoing is not None else has_filter or any(
+                key in keywords for key in ("incoming", "is_incoming", "is_outgoing")),
+            edited if edited is not None else has_filter or "is_edited" in keywords)
+
+
+def _listener(expr, location, doc):
+    if len(expr.args) > 1 or any(kw.arg is None for kw in expr.keywords):
+        raise ValueError("listener accepts one positional argument and named keywords")
+    keywords = {kw.arg: kw.value for kw in expr.keywords}
+    if expr.args and "command" in keywords:
+        raise ValueError("duplicate listener command")
+    command = _literal(expr.args[0] if expr.args else keywords.get("command", ast.Constant(None)))
+    if command is not None and not command_name(command):
+        raise ValueError("invalid or reserved command name")
+    static = {key: _literal(keywords[key]) for key in
+              ("priority", "outgoing", "edited", "description", "parameters") if key in keywords}
+    priority = static.get("priority", 0)
+    if type(priority) is not int or not MIN_PRIORITY <= priority <= MAX_PRIORITY:
+        raise ValueError("invalid listener priority")
+    if any(static.get(key) is not None and type(static[key]) is not bool for key in ("outgoing", "edited")):
+        raise ValueError("invalid listener direction or edit condition")
+    if any(not isinstance(static.get(key, ""), str) for key in ("description", "parameters")):
+        raise ValueError("listener description and parameters must be strings")
+    if command is None:
+        predicate = keywords.get("filters", ast.Constant(None))
+        outgoing, edited = listener_delivery(not (isinstance(predicate, ast.Constant) and predicate.value is None),
+                                             static.get("outgoing"), static.get("edited"), keywords)
+        return "listeners", {**location, "priority": priority, "outgoing": outgoing, "edited": edited}
+    return "commands", {**location, "name": command, "description":
+                        command_description(static.get("description", ""), static.get("parameters", ""), doc)}
+
+
 def declarations(file, tree):
-    entries = {key: [] for key in DECLARATIONS.values()}
+    entries = {key: [] for key in (*WIRE_KEYS, "on_load", "on_unload")}
     failures = []
     for node in tree.body:
         if not isinstance(node, (ast.AsyncFunctionDef, ast.FunctionDef)):
             continue
         decorators = [(name, expr) for expr in node.decorator_list
                       if (name := _decorator_name(expr.func if isinstance(expr, ast.Call) else expr))
-                      in DECLARATIONS]
+                      in DECORATORS]
         if not decorators:
             continue
-        if not isinstance(node, ast.AsyncFunctionDef):
-            failures.append(failure(file, "handler must be async", node.name))
-            continue
         location = {"file": file, "handler": node.name}
-        mixed_cron = len(decorators) > 1 and any(name == "cron" for name, _ in decorators)
-        listeners = sum(name == "listen" for name, _ in decorators)
-        for name, expr in decorators:
-            if not isinstance(expr, ast.Call) or expr.keywords:
-                reason = f"invalid @{name} declaration"
-            elif name == "listen":
-                if not expr.args and listeners == 1:
-                    entries["listeners"].append(location)
-                    continue
-                reason = "expected a single @listen() declaration"
-            elif (len(expr.args) != 1 or not isinstance(expr.args[0], ast.Constant)
-                  or not isinstance(expr.args[0].value, str)):
-                reason = f"@{name} requires a string literal"
-            elif name == "command":
-                value = expr.args[0].value
-                if command_name(value):
-                    entries["commands"].append({**location, "name": value,
-                                                "description": ast.get_docstring(node) or ""})
-                    continue
-                reason = "invalid or reserved command name"
-            else:
-                args = node.args
-                if not (mixed_cron or args.posonlyargs or args.args or args.vararg
-                        or args.kwonlyargs or args.kwarg):
-                    entries["cronTasks"].append({"id": f"{file}:{node.name}", "cron": expr.args[0].value})
-                    continue
-                reason = "cron requires a parameterless handler with no other bridge decorator"
-            failures.append(failure(file, reason, node.name))
+        try:
+            if not isinstance(node, ast.AsyncFunctionDef):
+                raise ValueError("handler must be async")
+            if len(decorators) > 1 and any(name != "listener" for name, _ in decorators):
+                raise ValueError("cron and lifecycle hooks cannot be combined with another handler declaration")
+            for name, expr in decorators:
+                if not isinstance(expr, ast.Call):
+                    raise ValueError(f"expected @{name}(...)")
+                if name == "listener":
+                    key, row = _listener(expr, location, ast.get_docstring(node))
+                elif name == "cron":
+                    if len(expr.args) != 1 or expr.keywords or not isinstance(value := _literal(expr.args[0]), str) or not value.strip():
+                        raise ValueError("cron requires one non-empty expression literal")
+                    key, row = "cronTasks", {"id": f"{file}:{node.name}", "cron": value}
+                else:
+                    if expr.args or expr.keywords:
+                        raise ValueError(f"expected @{name}() without arguments")
+                    key, row = name, location
+                entries[key].append(row)
+        except ValueError as error:
+            failures.append(failure(file, str(error), node.name))
     return entries, failures
 
 
@@ -102,57 +159,160 @@ def source_failure(file, error):
     return failure(file, type(error).__name__)
 
 
-def _unique(entries, key, location, failures, category):
-    groups = {}
-    for entry in entries:
-        groups.setdefault(entry[key], []).append(entry)
-    for name, group in groups.items():
-        if len(group) == 1:
+@dataclass(frozen=True, slots=True)
+class PluginSpec:
+    id: str
+    file: str
+    name: str
+    version: str | None
+    author: str
+    description: str
+    dependencies: dict[str, str]
+    requires: tuple[str, ...]
+
+    def info(self):
+        return {"id": self.id, "file": self.file, "name": self.name, "author": self.author,
+                "description": self.description, "dependencies": dict(self.dependencies),
+                **({"version": self.version} if self.version is not None else {})}
+
+
+def _assignments(tree):
+    values = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
             continue
-        locations = [location(entry) for entry in group]
-        reason = f"duplicate {category} {name!r}: " + ", ".join(f"{file}:{handler}" for file, handler in locations)
-        failures.extend(failure(file, reason, handler) for file, handler in locations)
-    return [entry for entry in entries if len(groups[entry[key]]) == 1]
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id in {"__plugin_meta__", "__requires__"}:
+                if target.id in values:
+                    raise ValueError(f"duplicate {target.id}")
+                try:
+                    values[target.id] = ast.literal_eval(value)
+                except (TypeError, ValueError, RecursionError) as error:
+                    raise ValueError(f"{target.id} must be a literal") from error
+    return values
+
+
+def metadata(file, tree):
+    values = _assignments(tree)
+    meta = values.get("__plugin_meta__", {})
+    if not isinstance(meta, dict) or meta.keys() - {"id", "name", "version", "author", "description", "dependencies"}:
+        raise ValueError("invalid __plugin_meta__ fields")
+    default_id = file.split("/")[0] if "/" in file else file.removesuffix(".py")
+    id_ = meta.get("id", default_id)
+    if not plugin_id(id_):
+        raise ValueError("invalid or reserved plugin ID")
+    name, author, desc = meta.get("name", id_), meta.get("author", ""), meta.get("description", "")
+    if not all(isinstance(value, str) for value in (name, author, desc)):
+        raise ValueError("plugin name, author and description must be strings")
+    version = meta.get("version")
+    if "version" in meta:
+        if not isinstance(version, str):
+            raise ValueError("plugin version must be a PEP 440 string")
+        version = str(Version(version))
+    deps = meta.get("dependencies", {})
+    if not isinstance(deps, dict) or not all(plugin_id(key) and isinstance(value, str) for key, value in deps.items()):
+        raise ValueError("plugin dependencies must map IDs to PEP 440 specifiers (or an empty string)")
+    for constraint in deps.values():
+        SpecifierSet(constraint)
+    requires = values.get("__requires__", ())
+    if not isinstance(requires, (tuple, list)):
+        raise ValueError("__requires__ must be a list or tuple of PyPI requirements")
+    for spec in requires:
+        requirement(spec)
+    return PluginSpec(id_, file, name, version, author, desc, deps, tuple(requires))
 
 
 def entry_location(key, entry):
-    if key == "cronTasks":
-        return task_location(entry["id"])
-    return entry["file"], entry["handler"]
+    return task_location(entry["id"]) if key == "cronTasks" else (entry["file"], entry["handler"])
 
 
 def exclude_conflicts(manifest, failures):
-    for key, identity, category in (("commands", "name", "command"), ("cronTasks", "id", "cron task")):
-        manifest[key] = _unique(manifest[key], identity, lambda entry: entry_location(key, entry), failures, category)
-    listeners = manifest["listeners"]
-    locations = [(entry["file"], entry["handler"]) for entry in listeners]
-    seen = set()
+    for key, identity, category in (("commands", lambda row: row["name"], "command"),
+                                    ("cronTasks", lambda row: row["id"], "cron task"),
+                                    ("listeners", lambda row: entry_location("listeners", row), "listener")):
+        groups = {}
+        for row in manifest[key]:
+            groups.setdefault(identity(row), []).append(row)
+        for name, group in groups.items():
+            if len(group) > 1:
+                locations = [entry_location(key, row) for row in group]
+                where = ", ".join(f"{file}:{handler}" for file, handler in locations)
+                failures.extend(failure(file, f"duplicate {category} {name!r}: {where}", handler)
+                                for file, handler in locations)
+        manifest[key] = [row for row in manifest[key] if len(groups[identity(row)]) == 1]
+
+
+def _children(directory):
+    for child in sorted(directory.iterdir(), key=lambda path: path.name):
+        if child.is_symlink() or child.name.startswith(".") or child.name == "__pycache__":
+            continue
+        if child.is_dir() and child.name.isidentifier():
+            yield from _children(child)
+        elif child.is_file() and child.suffix == ".py" and child.stem.isidentifier():
+            yield child
+
+
+def catalog(directory: Path, *, include_sources: bool = True):
+    specs = {}
+    sources = {}
+    failures = []
     duplicates = set()
-    for location in locations:
-        if location in seen:
-            duplicates.add(location)
-        seen.add(location)
-    failures.extend(failure(file, "duplicate listener", handler) for file, handler in sorted(duplicates))
-    manifest["listeners"] = [entry for entry, location in zip(listeners, locations) if location not in duplicates]
-
-
-def scan(directory: Path):
-    manifest = {"files": [], "commands": [], "listeners": [], "cronTasks": [], "failures": []}
-    failures = manifest["failures"]
-    for path in sorted(directory.iterdir(), key=lambda path: path.name):
-        if not plugin_filename(path.name) or path.is_symlink() or not path.is_file():
+    for path in sorted(directory.iterdir(), key=lambda item: item.name):
+        if path.is_symlink() or path.name.startswith(("_", ".")):
+            continue
+        if path.is_dir():
+            path = path / "__init__.py"
+        file = path.relative_to(directory).as_posix()
+        if not plugin_filename(file) or path.is_symlink() or not path.is_file():
             continue
         try:
             tree, _ = read_plugin(path)
+            spec = metadata(file, tree)
         except (OSError, SyntaxError, ValueError, RecursionError) as error:
-            failures.append(source_failure(path.name, error))
-            print(f"{path.name}: {error}", file=sys.stderr)
+            failures.append(failure(file, str(error)) if isinstance(error, ValueError) else source_failure(file, error))
             continue
-        entries, errors = declarations(path.name, tree)
-        manifest["files"].append(path.name)
-        for key, items in entries.items():
-            manifest[key].extend(items)
-        failures.extend(errors)
+        if spec.id in specs:
+            failures.append(failure(file, f"duplicate plugin ID {spec.id!r}"))
+            duplicates.add(spec.id)
+            continue
+        specs[spec.id] = spec
+        if not include_sources:
+            continue
+        sources[file] = declarations(file, tree)
+        if path.name == "__init__.py":
+            for child in _children(path.parent):
+                if child == path:
+                    continue
+                child_file = child.relative_to(directory).as_posix()
+                try:
+                    tree, _ = read_plugin(child)
+                except (OSError, SyntaxError, ValueError, RecursionError):
+                    continue  # Only importing this child can fail the plugin.
+                sources[child_file] = declarations(child_file, tree)
+    for id_ in sorted(duplicates):
+        file = specs.pop(id_).file
+        failures.append(failure(file, f"duplicate plugin ID {id_!r}"))
+    files = {spec.file for spec in specs.values()}
+    packages = {file.split("/", 1)[0] for file in files if "/" in file}
+    return specs, {file: rows for file, rows in sources.items()
+                   if file in files or ("/" in file and file.split("/", 1)[0] in packages)}, failures
+
+
+def scan(directory: Path):
+    specs, sources, failures = catalog(directory)
+    manifest = {"files": list(sources), "plugins": [{**spec.info(), "requires": list(spec.requires)}
+                                                   for spec in specs.values()],
+                "failures": failures, **{key: [] for key in WIRE_KEYS}}
+    plugin_entries = {spec.file for spec in specs.values()}
+    for file, (entries, errors) in sources.items():
+        for key in WIRE_KEYS:
+            manifest[key].extend(entries[key])
+        if file in plugin_entries:
+            failures.extend(errors)
     exclude_conflicts(manifest, failures)
     return manifest
 
@@ -160,13 +320,28 @@ def scan(directory: Path):
 def validate_manifest(manifest):
     if not isinstance(manifest, dict):
         raise ValueError("scan must be an object")
-    if not all(isinstance(manifest.get(key), list) for key in ("files", *DECLARATIONS.values())):
+    if not all(isinstance(manifest.get(key), list) for key in ("files", *WIRE_KEYS)):
         raise ValueError("invalid scan manifest arrays")
     files = manifest["files"]
     if not all(plugin_filename(file) for file in files) or len(set(files)) != len(files):
         raise ValueError("invalid or duplicate plugin filename")
     files = set(files)
-    for key in DECLARATIONS.values():
+    if any("/" in file and f"{file.split('/', 1)[0]}/__init__.py" not in files for file in files):
+        raise ValueError("missing package entry")
+    if "plugins" in manifest:
+        rows = manifest["plugins"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid plugin metadata rows")
+        ids, entries = set(), set()
+        for row in rows:
+            if not isinstance(row, dict) or not plugin_id(row.get("id")) or not plugin_filename(file := row.get("file")):
+                raise ValueError("invalid plugin metadata row")
+            if (row["id"] in ids or file in entries or file not in files
+                    or ("/" in file and (file.count("/") != 1 or not file.endswith("/__init__.py")))):
+                raise ValueError("duplicate or invalid plugin metadata row")
+            ids.add(row["id"])
+            entries.add(file)
+    for key in WIRE_KEYS:
         seen = set()
         for entry in manifest[key]:
             if not isinstance(entry, dict):
@@ -183,7 +358,9 @@ def validate_manifest(manifest):
                              and command_name(entry.get("name")) and isinstance(entry.get("description"), str))
                     identity = entry.get("name")
                 else:
-                    valid = valid and entry.keys() == {"file", "handler"}
+                    valid = (valid and entry.keys() == {"file", "handler", "priority", "outgoing", "edited"}
+                             and type(entry.get("priority")) is int and MIN_PRIORITY <= entry["priority"] <= MAX_PRIORITY
+                             and type(entry.get("outgoing")) is bool and type(entry.get("edited")) is bool)
                     identity = file, handler
             if not valid or file not in files or identity in seen:
                 raise ValueError(f"invalid or duplicate {key} entry")
