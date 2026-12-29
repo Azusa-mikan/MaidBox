@@ -1,6 +1,6 @@
 # 构建与发布
 
-安装 **MaidBox 0.4.0 正式版**不需要构建。按[快速开始](/guide/quick-start#安装-maidbox)从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 `maidbox.ts`，放入 `TeleBox/plugins/`。账号本人依次执行 `.reload`、`.maid install`、`.reload`，由宿主从 PyPI 安装同版 `maidbox`。示例用默认前缀 `.`，改过前缀请替换。
+安装或更新 MaidBox 正式版不需要构建。优先按[快速开始](/guide/quick-start#安装-maidbox)在 Telegram 内用 `.exec curl` 直装。不能直装时，再从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 手动下载 `maidbox.ts` 放入 `TeleBox/plugins/`。
 
 要验证本地修改或自行准备离线制品，做本地构建。改了接口定义或升级了上游，先[重新生成 SDK](#重新生成-sdk)。只改文档则看[文档站部署](#文档站部署)。
 
@@ -92,7 +92,15 @@ npm run check:artifacts -- --telebox-root "$TELEBOX_ROOT" --python python3.13
 ## 正式发布检查
 
 1. **确定版本。** `0.x` 阶段的修复、小功能、新增常量和兼容的 SDK 补充升补丁号（如 `0.3.0` → `0.3.1`）；重大功能、架构调整或破坏性 API 变更升次版本号。同步 `package.json`、`package-lock.json`（顶层和根包）及 `pyproject.toml`，核对[升级说明](/guide/migrate#从-maidbox-0-3-升级)。
-2. **正式发布时同步切换安装说明。** 逐一核对 `README.md`、文档首页 `index.md`、`guide/quick-start.md`、`guide/troubleshooting.md`、开发手册、编辑器安装说明和 `.github/workflows/release.yml` 的发布说明。确认默认流程与本页开头一致：下载 Release 宿主，账号本人逐条执行命令，等待每条完成，由宿主从 PyPI 安装同版运行时。移除开发版限定措辞，源码构建和本地 wheel 只作开发或离线备选。编辑器使用同版 `maidbox`，移除旧 `maidbox-stubs`。
+2. **正式发布时同步切换安装说明。** 逐一核对 `README.md`、文档首页 `index.md`、`guide/quick-start.md`、`guide/troubleshooting.md`、开发手册、编辑器安装说明和 `.github/workflows/release.yml` 的发布说明。安装和更新都必须保留 Telegram 内直装为首选，手动下载只作备选。直装命令保留 `-fsSL`，避免把下载进度显示为错误：
+
+   ```text
+   .exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
+   ```
+
+   确认下载成功后，账号本人依次发送 `.reload`、`.maid install`、`.reload`，等每条完成再发下一条。宿主从 PyPI 安装同版 `maidbox`。示例用默认前缀 `.`，改过前缀请替换。
+
+   移除开发版限定措辞，源码构建和本地 wheel 只作开发或离线备选。编辑器使用同版 `maidbox`，移除旧 `maidbox-stubs`。
 3. **确保审核的是准备发布的那一版。** 完成生成差异审查、制品检查和文档构建，在最终候选上做[严格对账](/maintainers/coverage)。`README.md` 也影响 wheel 元数据和候选摘要，修改后要重新构建并核对证据。现有发布工作流不执行严格对账，不能靠推送标签来补做。
 4. **授权 GitHub 工作流向 PyPI 发布 wheel。** 首次发布前在 [PyPI Publishing](https://pypi.org/manage/account/publishing/) 添加 GitHub Pending Publisher：项目 `maidbox`，所有者 `Azusa-mikan`，仓库 `MaidBox`，工作流 `release.yml`，Environment 留空。
 

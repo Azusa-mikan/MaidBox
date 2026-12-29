@@ -8,21 +8,29 @@
 
 ## 安装 MaidBox
 
-在运行 TeleBox 的机器上准备好 `uv` 和 Python 3.13+。从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 v0.4.0 的 `maidbox.ts`，放进 `TeleBox/plugins/`。这是 TeleBox 加载的宿主插件，负责把命令和消息交给 Python。升级时先替换旧的 `maidbox.ts`；从 0.3 升级请先看[插件改动清单](./migrate.md#从-maidbox-0-3-升级)。
+安装和更新都从下载最新版 `maidbox.ts` 开始。这个宿主插件负责把 TeleBox 的命令和消息交给 Python。从 0.3 升级请先看[插件改动清单](./migrate.md#从-maidbox-0-3-升级)。
 
-用运行 TeleBox 的账号本人在 Telegram 里依次发送以下命令，**每条完成后再发下一条**：
+用运行 TeleBox 的账号本人在 Telegram 里发送下面这条命令。它会把文件保存到 `TeleBox/plugins/`，替换已有的同名文件。
+
+```text
+.exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
+```
+
+如果没有 `.exec` 或 `curl`，从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 手动下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
+
+下载成功后依次发送以下命令，**每条完成后再发下一条**：
 
 1. `.reload` — 让 TeleBox 加载刚放进去的 `maidbox.ts`，这样才能使用 `.maid` 管理命令。
-2. `.maid install` — 从 PyPI 安装与宿主同版的 `maidbox`。这个 Python 包负责运行插件，也提供从 `telebox` 导入的类和函数。默认环境 `TeleBox/maidbox/.venv` 不存在时会自动创建；已装其他版本就更新，已是同版则跳过安装。
+2. `.maid install` — 从 PyPI 安装与宿主同版的 `maidbox`，运行插件并提供从 `telebox` 导入的类和函数。已装其他版本就更新，已是同版则跳过安装。首次安装默认会在 `TeleBox/maidbox/.venv` 自动创建 Python 3.13 环境。Linux x86_64 和 ARM64 上无需预装 `uv`，缺少时会自动下载。
 3. `.reload` — 让 TeleBox 用装好的 Python 环境重新扫描插件并注册命令。上一步只安装包，不会更新命令表。
-4. `.maid status` — 确认看到 `状态：运行中`、`版本：0.4.0` 和 `运行时：maidbox==0.4.0`。如果显示「未安装」，先核对「解释器」是不是安装 `maidbox` 的环境。
+4. `.maid status` — 确认看到 `状态：运行中`，且版本与下载的版本一致。以 0.4.0 为例，应显示 `版本：0.4.0` 和 `运行时：maidbox==0.4.0`。如果显示「未安装」，先核对「解释器」是不是安装 `maidbox` 的环境。
 
 ::: details 让插件在已有的 Python 环境中运行
-启动 TeleBox 时，把环境变量 `MAIDBOX_PYTHON` 设为现有 Python 3.13+ 虚拟环境的解释器绝对路径，例如 `/opt/my-env/bin/python`。已在运行的 TeleBox 需要重启才能读到新设置。再按上面的步骤安装，`maidbox` 和插件依赖都会装进这个环境。
+已有虚拟环境需要 Python 3.13+，并确保 TeleBox 能调用 `uv`，或该环境中已安装 `pip`。启动 TeleBox 时，把环境变量 `MAIDBOX_PYTHON` 设为该环境的解释器绝对路径，例如 `/opt/my-env/bin/python`。已在运行的 TeleBox 需要重启才能读到新设置。再按上面的步骤安装，`maidbox` 和插件依赖都会装进这个环境。
 :::
 
 ::: details 从源码构建，或直接安装本地 wheel
-已有 `maidbox.ts` 和同版 Python 安装包（wheel）就跳过构建。要自行打包，准备 Node.js 24 和 npm，在 MaidBox 源码目录执行：
+手动安装本地 wheel 需准备 `uv` 和 Python 3.13+。已有 `maidbox.ts` 和同版 Python 安装包（wheel）就跳过构建。要自行打包，另备 Node.js 24 和 npm，在 MaidBox 源码目录执行：
 
 ```sh
 npm ci

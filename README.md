@@ -6,14 +6,20 @@ MaidBox 让你用 Python 给 [TeleBox 主版](https://github.com/TeleBoxOrg/Tele
 
 ## 安装
 
-在运行 TeleBox 的 Linux 机器上准备好 `uv` 和 Python 3.13+。从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 v0.4.0 的 `maidbox.ts`，放入 `TeleBox/plugins/`。升级时替换旧文件。
+安装和更新都可以在 Telegram 里完成。用运行 TeleBox 的账号本人发送下面这条命令，下载最新版 `maidbox.ts` 并替换旧文件。改过默认前缀 `.` 时，所有命令都换成你的前缀。
 
-用运行 TeleBox 的账号本人在 Telegram 里依次发送以下命令，**每条完成后再发下一条**。如果改过默认前缀 `.`，请换成你的前缀。
+```text
+.exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
+```
+
+没有 `.exec` 或 `curl` 时，从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 手动下载 `maidbox.ts`，放入 `TeleBox/plugins/`。
+
+下载成功后依次发送以下命令，**每条完成后再发下一条**：
 
 1. `.reload` — 让 TeleBox 加载 `maidbox.ts`，识别 `.maid` 管理命令。
-2. `.maid install` — 从 PyPI 安装或更新到与 `maidbox.ts` 同版的 `maidbox`，让 Python 能运行插件。
+2. `.maid install` — 从 PyPI 安装或更新到与 `maidbox.ts` 同版的 `maidbox`。首次安装默认会自动准备 Python 3.13 环境。
 3. `.reload` — 重新扫描插件，向 TeleBox 注册命令。
-4. `.maid status` — 确认显示 `状态：运行中` 和 `运行时：maidbox==0.4.0`。
+4. `.maid status` — 确认显示 `状态：运行中`，且运行时版本与下载的版本一致。
 
 其他安装方式见[快速开始](guide/quick-start.md#安装-maidbox)。想在写代码时看到方法和参数提示，按[编辑器类型补全](guide/quick-start.md#编辑器类型补全)选择解释器。安装包叫 `maidbox`，导入名是 `telebox`。
 

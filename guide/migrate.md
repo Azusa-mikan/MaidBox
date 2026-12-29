@@ -134,7 +134,7 @@ async def convert_domain(msg: Message):
 
 升级后仍要让 `.copydoc` 把被回复消息的附件作为文档发回当前对话，发完不在磁盘上留下副本。取回复的写法可以保留；发文档要换成 `send_document()`，下载时要加 `temporary=True`，否则文件会留下来。
 
-先备份插件和持久数据，保留原来的插件 ID。从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 0.4.0 的 `maidbox.ts`，替换 `TeleBox/plugins/maidbox.ts`。用运行 TeleBox 的账号本人依次发送 `.reload`、`.maid install`、`.reload`，等每条完成再发下一条。宿主会从 PyPI 安装同版 `maidbox`。
+先备份插件和持久数据，保留原来的插件 ID。升级时，账号本人在 Telegram 里发送[安装说明中的完整 `.exec curl` 命令](/guide/quick-start#安装-maidbox)更新宿主，再依次发送 `.reload`、`.maid install`、`.reload`。每一步都等成功后再发下一条。宿主会从 PyPI 安装同版 `maidbox`。不能用 `.exec` 时，才手动替换 `TeleBox/plugins/maidbox.ts`，再执行后面三条命令。
 
 0.4 不提供 `command`、`listen` 装饰器或 `ME_ID`、`send_file()` 的过渡别名。旧代码仅供识别，**只保存新版**。
 

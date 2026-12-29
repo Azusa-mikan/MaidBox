@@ -15,9 +15,15 @@ hero:
 
 ## 安装 MaidBox 0.4.0
 
-在运行 TeleBox 主版的 Linux 机器上准备 `uv` 和 Python 3.13+。从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
+在 Linux 上运行 TeleBox 主版后，用该账号在 Telegram 里发送下面的命令。首次安装和更新都用这一条。改过前缀就把 `.` 换成你的前缀。
 
-由账号本人依次发送 `.reload`、`.maid install`、`.reload`，每条完成后再发下一条。这样会加载 MaidBox、从 PyPI 安装同版 `maidbox`、重新注册命令。发 `.maid status` 确认状态为「运行中」。改过前缀就把 `.` 换成你的前缀。
+```text
+.exec curl -fsSL -o plugins/maidbox.ts https://github.com/Azusa-mikan/MaidBox/releases/latest/download/maidbox.ts
+```
+
+没有 `.exec` 或 `curl`？从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 手动下载 `maidbox.ts`，放进 `TeleBox/plugins/`。
+
+下载成功后依次发 `.reload`、`.maid install`、`.reload`，每条完成后再发下一条。首次安装默认会自动准备 Python 3.13 环境。最后发 `.maid status` 确认状态为「运行中」。
 
 ## 示例
 

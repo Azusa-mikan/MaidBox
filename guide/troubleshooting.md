@@ -38,7 +38,7 @@ Telegram 回执只显示简要错误，过长的内容会截断。查 Python 异
 
 ## 未安装、启动失败或已停止
 
-首次安装或升级时，从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 下载 `maidbox.ts`，放入或替换 `TeleBox/plugins/maidbox.ts`。用运行 TeleBox 的账号本人依次发送 `.reload`、`.maid install`、`.reload`，**每条完成后再发下一条**。第一次加载新宿主，第二步由宿主从 PyPI 安装同版 `maidbox`，最后一次加载 Python 插件并注册命令。
+首次安装或更新时，账号本人在 Telegram 里先发送[完整的 `.exec curl` 命令](/guide/quick-start#安装-maidbox)下载宿主，再依次发送 `.reload`、`.maid install`、`.reload`，**每一步都等成功后再发下一条**。第一次重载让新宿主生效，安装命令让宿主从 PyPI 安装同版 `maidbox`，最后一次重载注册插件命令。不能用 `.exec` 时，可从 [GitHub Releases](https://github.com/Azusa-mikan/MaidBox/releases) 手动下载 `maidbox.ts` 放入 `TeleBox/plugins/`，再执行后面三条命令。
 
 仍不能启动时，发 `.maid status`，看「解释器」「运行时」和具体失败阶段。自定义环境或离线安装见[安装 MaidBox](/guide/quick-start#安装-maidbox)。
 

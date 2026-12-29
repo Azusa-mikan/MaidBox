@@ -2,7 +2,7 @@
 
 修改 TeleBox 宿主看 `host/`，修改 Python 运行时或 SDK 看 `telebox/`。排查启动、重载和对象失效问题，先读[工作原理](guide/concepts.md)。构建脚本、生成器和独立的能力核对清单在 `tools/`，测试和配套数据在 `tests/`。请使用 [MaidBox 仓库](https://github.com/Azusa-mikan/MaidBox)目标分支的完整源码。
 
-只安装正式版不必构建。按[快速开始](guide/quick-start.md#安装-maidbox)从 GitHub Releases 下载 `maidbox.ts` 放入 `TeleBox/plugins/`，由账号本人依次执行 `.reload`、`.maid install`、`.reload`。宿主会从 PyPI 安装同版 `maidbox`。
+安装或更新正式版不必构建。优先按[快速开始](guide/quick-start.md#安装-maidbox)在 Telegram 内用 `.exec curl` 下载宿主，不能直装时再手动下载。下载成功后，账号本人逐条发送 `.reload`、`.maid install`、`.reload`，由宿主从 PyPI 安装同版 `maidbox`。
 
 ## 本地构建 MaidBox 产物
 
